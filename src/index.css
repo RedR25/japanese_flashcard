@@ -2,8 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Single dark theme (landing page design is built around it). */
-:root {
+/* Colour tokens, as RGB channels for Tailwind's alpha (tailwind.config.js). theme.js sets data-mode and data-palette
+   on <html>; no attributes = classic dark, the original look. fg is the overlay/contrast colour (hairlines, hover
+   washes, primary buttons) and on-fg the text on it; pop is popover surfaces; shade tints recessed fields; flame is
+   the second stop of seal gradients; banner is the dashboard hero. The games set data-mode="dark" on their play
+   area, so it stays dark in every theme (the [data-palette=vibrant] [data-mode=dark] rule keeps the palette). */
+:root, [data-mode=dark] {
   --paper: 10 10 11;
   --card: 22 22 25;
   --ink: 245 245 247;
@@ -11,7 +15,60 @@
   --line: 44 44 50;
   --seal: 255 95 120;
   --jade: 52 211 153;
+  --fg: 255 255 255;
+  --on-fg: 0 0 0;
+  --pop: 20 20 22;
+  --shade: 0 0 0;
+  --flame: 255 154 92;
+  --banner: linear-gradient(110deg, #a3214a, #e0475f 55%, #ff7a6b);
   color-scheme: dark;
+}
+[data-mode=light] {
+  --paper: 247 247 249;
+  --card: 255 255 255;
+  --ink: 24 24 28;
+  --muted: 102 102 112;
+  --line: 226 226 232;
+  --seal: 220 45 85;
+  --jade: 4 138 96;
+  --fg: 24 24 28;
+  --on-fg: 255 255 255;
+  --pop: 255 255 255;
+  --shade: 120 120 135;
+  --flame: 255 140 80;
+  --banner: linear-gradient(110deg, #a3214a, #e0475f 55%, #ff7a6b);
+  color-scheme: light;
+}
+/* Vibrant: hotter accents, a violet tint in dark surfaces and a warm one in light, a livelier banner. */
+[data-palette=vibrant], [data-palette=vibrant] [data-mode=dark] {
+  --paper: 12 10 22;
+  --card: 26 22 44;
+  --ink: 246 244 255;
+  --muted: 160 154 190;
+  --line: 52 46 80;
+  --seal: 255 70 140;
+  --jade: 40 230 175;
+  --fg: 255 255 255;
+  --on-fg: 0 0 0;
+  --pop: 24 20 40;
+  --shade: 0 0 0;
+  --flame: 255 160 70;
+  --banner: linear-gradient(110deg, #6d28d9, #db2777 55%, #ff8a4c);
+}
+[data-palette=vibrant][data-mode=light] {
+  --paper: 252 248 244;
+  --card: 255 255 255;
+  --ink: 30 22 44;
+  --muted: 108 98 124;
+  --line: 236 226 222;
+  --seal: 225 30 110;
+  --jade: 0 145 105;
+  --fg: 30 22 44;
+  --on-fg: 255 255 255;
+  --pop: 255 255 255;
+  --shade: 150 120 110;
+  --flame: 255 130 50;
+  --banner: linear-gradient(110deg, #7c3aed, #e11d74 55%, #ff8a4c);
 }
 
 @keyframes float { 50% { transform: translateY(-10px); } }

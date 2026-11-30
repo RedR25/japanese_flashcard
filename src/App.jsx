@@ -5,13 +5,15 @@ import { AuthDialog, useAccount } from './account';
 import Landing from './Landing';
 import Asteroids from './Asteroids';
 import Admin from './Admin';
+import Settings from './Settings';
 import Dashboard, { Emblem, Panel, Shell } from './Dashboard';
 import { browseLesson, studyLesson } from './lesson';
 import { VOCAB, vocabDeck, vocabPrefs, wordId } from './vocab';
 import { FONT, LANG_ATTR, SIDES, fixTo, pairAllowed } from './range/logic.js';
+import { useTheme } from './theme';
 
 const Range = lazy(() => import('./Range')); // its word lists (~100 KB) load only when the range is opened
-const Loading = () => <div className="grid place-items-center py-24"><span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" aria-label="Loading" /></div>;
+const Loading = () => <div className="grid place-items-center py-24"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></div>;
 
 const load = (k, fallback) => {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -42,6 +44,7 @@ function useRoute() {
 
 export default function App() {
   const route = useRoute();
+  const [theme, setTheme] = useTheme();
   // Learned card ids, shared across decks (so "Kana mix" progress counts toward hiragana/katakana too).
   const [known, setKnown] = useState(() => new Set(load('moji.known', [])));
   const [reverse, setReverse] = useState(() => load('moji.reverse', false));
@@ -70,6 +73,7 @@ export default function App() {
   const play = route[0] === 'play';
   const admin = route[0] === 'admin';
   const range = route[0] === 'range';
+  const settings = route[0] === 'settings';
   const vocab = route[0] === 'v' && VOCAB.find((l) => l.id === route[1]);
   // Whitelist: only approved accounts get past the landing page. No client ID (local dev) = open.
   const member = account.approved || !account.enabled;
@@ -77,13 +81,14 @@ export default function App() {
 
   let page;
   if (account.enabled && !account.ready) { // wait for /api/me so members don't see the landing page flash first
-    page = <main className="grid min-h-screen place-items-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" aria-label="Loading" /></main>;
+    page = <main className="grid min-h-screen place-items-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></main>;
   } else if (!member) {
-    page = deck || vocab || play || range || admin ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;
+    page = deck || vocab || play || range || admin || settings ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;
   } else {
     page = (
-      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin ? 'admin' : 'home'} account={account} known={known} lesson={lesson}>
+      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin ? 'admin' : settings ? 'settings' : 'home'} account={account} known={known} lesson={lesson}>
         {admin ? <Admin account={account} />
+          : settings ? <Settings theme={theme} setTheme={setTheme} />
           : play ? <Asteroids key={route[1] || ''} initialDeck={getDeck(route[1])?.id} reading={reading} setReading={chooseReading} />
           : range ? <Suspense fallback={<Loading />}><Range /></Suspense>
           : vocab ? <Suspense fallback={<Loading />}><Vocab key={vocab.id} vocab={vocab} tab={route[2] === 'browse' ? 'browse' : 'study'} known={known} updateKnown={updateKnown} setLesson={setLesson} /></Suspense>
@@ -99,8 +104,8 @@ export default function App() {
       {page}
       <Scrollbar />
       {account.enabled && <AuthDialog mode={auth} setMode={setAuth} onClose={() => setAuth(null)} account={account} />}
-      {account.notice && (
-        <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-full border border-white/10 bg-[#1c1c1f] px-5 py-2.5 text-sm shadow-2xl">
+      {account.notice && ( // a dark toast reads fine in either mode
+        <div role="status" data-mode="dark" className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-full border border-fg/10 bg-[#1c1c1f] px-5 py-2.5 text-sm text-ink shadow-2xl">
           {account.notice}
         </div>
       )}
@@ -159,7 +164,7 @@ function Scrollbar() {
   }, []);
   return (
     <div ref={bar} aria-hidden className="group fixed inset-y-0 right-0 z-40 w-3 select-none opacity-0 transition-opacity duration-300 hover:opacity-100 data-[on]:opacity-100 [@media(pointer:coarse)]:pointer-events-none">
-      <div ref={thumb} className="absolute right-0.5 top-0 w-1.5 rounded-full bg-white/25 transition-[width,background-color] duration-150 group-hover:w-2 group-hover:bg-white/45" />
+      <div ref={thumb} className="absolute right-0.5 top-0 w-1.5 rounded-full bg-fg/25 transition-[width,background-color] duration-150 group-hover:w-2 group-hover:bg-fg/45" />
     </div>
   );
 }
@@ -175,8 +180,8 @@ function Progress({ value, total, className = '' }) {
 
 function Gate({ account, openAuth }) {
   const { user } = account;
-  const primary = 'rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90';
-  const secondary = 'rounded-full border border-white/15 px-6 py-3 text-sm font-semibold transition hover:bg-white/5';
+  const primary = 'rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90';
+  const secondary = 'rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold transition hover:bg-fg/5';
   const [title, body, actions] = !user
     ? ['Members only', 'Tomoling is invite-only. Sign in, or request access and the admin will let you in.',
       <><button onClick={() => openAuth('signin')} className={primary}>Sign in</button><button onClick={() => openAuth('signup')} className={secondary}>Request access</button></>]
@@ -186,7 +191,7 @@ function Gate({ account, openAuth }) {
         <><button onClick={account.refresh} className={primary}>Check again</button><button onClick={account.signOut} className={secondary}>Sign out</button></>];
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.06]"><Lock size={22} /></span>
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-fg/[0.06]"><Lock size={22} /></span>
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-2 text-muted">{body}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">{actions}</div>
@@ -200,7 +205,7 @@ function Gate({ account, openAuth }) {
 // language.
 const lists = new Map(); // language id → promise of [{ level, chapters }] for its levels (null if a list failed to load)
 const LABEL = 'w-16 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted';
-const chip = (on) => `rounded-full border px-3.5 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-30 ${on ? 'border-seal bg-seal/10 text-ink' : 'border-white/10 text-muted hover:border-white/25 hover:text-ink'}`;
+const chip = (on) => `rounded-full border px-3.5 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-30 ${on ? 'border-seal bg-seal/10 text-ink' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
 const cjk = (side) => (side === 'zh' || side === 'ja' ? side : null); // only the 中文 and 日本語 labels are CJK text
 
 function Vocab({ vocab, tab, known, updateKnown, setLesson }) {
@@ -230,7 +235,7 @@ function Vocab({ vocab, tab, known, updateKnown, setLesson }) {
   const example = deck.cards[0];
   return (
     <DeckView deck={deck} tab={tab} known={known} updateKnown={updateKnown} reverse={false} setLesson={setLesson}>
-      <div className="mb-6 grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="mb-6 grid gap-3 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <span className={LABEL}>Chapter</span>
           <ChapterPicker value={`${book.level.id}.${ci}`} onPick={(v) => { const [level, chapter] = v.split('.'); update({ level, chapter: Number(chapter) }); }}
@@ -254,9 +259,9 @@ function Vocab({ vocab, tab, known, updateKnown, setLesson }) {
             </div>
           </div>
         ))}
-        <div className="flex items-center gap-3 border-t border-white/[0.06] pt-3">
+        <div className="flex items-center gap-3 border-t border-fg/[0.06] pt-3">
           <button onClick={() => update({ from: to, to: from })} aria-label="Swap front and back" title="Swap front and back"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 text-muted transition hover:border-white/25 hover:text-ink"><ArrowLeftRight size={16} /></button>
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-fg/10 text-muted transition hover:border-fg/25 hover:text-ink"><ArrowLeftRight size={16} /></button>
           {example && (
             <span className="min-w-0 truncate text-lg font-semibold">
               <span lang={deck.glyphAttr} className={deck.glyphFont}>{example.glyph}</span>
@@ -328,7 +333,7 @@ function ChapterPicker({ groups, value, onPick }) {
     <div ref={root} className="relative w-full sm:w-80">
       <div role="combobox" tabIndex={0} aria-label="Chapter" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined}
         aria-activedescendant={open ? `${id}-${active}` : undefined} onKeyDown={onKeyDown} onClick={() => (open ? setOpen(false) : show())}
-        className="flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-xl border border-white/10 bg-black/20 px-3 text-sm transition hover:border-white/25 aria-expanded:border-white/25">
+        className="flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-xl border border-fg/10 bg-shade/20 px-3 text-sm transition hover:border-fg/25 aria-expanded:border-fg/25">
         <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted">{current.n}</span>
         <span className="min-w-0 flex-1 truncate">{current.title}</span>
         {count(current)}
@@ -337,14 +342,14 @@ function ChapterPicker({ groups, value, onPick }) {
       {open && (
         // mousedown is cancelled so a click on a chapter leaves the focus on the button
         <div ref={list} id={`${id}-list`} role="listbox" aria-label="Chapters" onMouseDown={(e) => e.preventDefault()}
-          className="pop absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#141416] p-1.5 shadow-2xl">
+          className="pop absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-2xl border border-fg/10 bg-pop p-1.5 shadow-2xl">
           {groups.map((g) => (
             <div key={g.label} role="group" aria-label={g.label}>
               <div aria-hidden className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted/60">{g.label}</div>
               {g.options.map((o) => (
                 <div key={o.value} id={`${id}-${o.value}`} role="option" aria-selected={o.value === value}
                   onPointerMove={() => setActive(o.value)} onClick={() => pick(o.value)}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${o.value === active ? 'bg-white/[0.07]' : ''}`}>
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${o.value === active ? 'bg-fg/[0.07]' : ''}`}>
                   <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted">{o.n}</span>
                   <span className={`min-w-0 flex-1 truncate ${o.value === value ? 'font-semibold text-ink' : 'text-ink/85'}`}>{o.title}</span>
                   {count(o)}
@@ -442,11 +447,11 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const opt = (on) => `flex h-10 w-full items-center gap-2 rounded-xl border px-3 text-sm transition ${on ? 'border-seal/50 text-seal' : 'border-white/10 text-muted hover:border-white/25 hover:text-ink'}`;
+  const opt = (on) => `flex h-10 w-full items-center gap-2 rounded-xl border px-3 text-sm transition ${on ? 'border-seal/50 text-seal' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-      <section className="flex flex-col items-center rounded-3xl border border-white/[0.06] bg-white/[0.02] px-4 py-6 sm:p-8">
+      <section className="flex flex-col items-center rounded-3xl border border-fg/[0.06] bg-fg/[0.02] px-4 py-6 sm:p-8">
         <div className="mb-6 flex w-full max-w-md items-center gap-3 text-xs tabular-nums text-muted">
           <Progress value={total - queue.length} total={total} />
           <span className="shrink-0">{total - queue.length}/{total}</span>
@@ -489,10 +494,10 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
         <Panel title="Options">
           <div className="grid gap-2">
             {deck.pinyinCards && (
-              <div role="group" aria-label="Answer with" className="grid h-10 grid-cols-2 gap-1 rounded-xl border border-white/10 p-1 text-sm">
+              <div role="group" aria-label="Answer with" className="grid h-10 grid-cols-2 gap-1 rounded-xl border border-fg/10 p-1 text-sm">
                 {READINGS.map(([id, name]) => (
                   <button key={id} onClick={() => setReading(id)} aria-pressed={reading === id}
-                    className={`rounded-lg transition ${reading === id ? 'bg-white/[0.08] font-medium text-ink' : 'text-muted hover:text-ink'}`}>{name}</button>
+                    className={`rounded-lg transition ${reading === id ? 'bg-fg/[0.08] font-medium text-ink' : 'text-muted hover:text-ink'}`}>{name}</button>
                 ))}
               </div>
             )}

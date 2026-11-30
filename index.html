@@ -7,6 +7,15 @@
   <link rel="apple-touch-icon" href="/logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0a0a0b" />
+  <script>
+    // The saved theme (src/theme.js), applied before first paint so a light theme doesn't flash dark first.
+    try {
+      var t = JSON.parse(localStorage.getItem('moji.theme')) || {}, m = t.mode;
+      if (m === 'system') m = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.mode = m === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.palette = t.palette === 'vibrant' ? 'vibrant' : 'classic';
+    } catch (e) { /* storage blocked: default theme */ }
+  </script>
   <meta name="description" content="Japanese and Chinese flashcards: kana, radicals, vocabulary and word games." />
   <title>Tomoling — Japanese & Chinese Flashcards</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />

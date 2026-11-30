@@ -11,7 +11,7 @@ const ERRORS = {
 };
 
 const Bubble = ({ mine, children }) => (
-  <div className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 leading-relaxed ${mine ? 'ml-auto rounded-br-md bg-white text-black' : 'rounded-bl-md bg-white/[0.06]'}`}>
+  <div className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 leading-relaxed ${mine ? 'ml-auto rounded-br-md bg-fg text-on-fg' : 'rounded-bl-md bg-fg/[0.06]'}`}>
     {children}
   </div>
 );
@@ -56,15 +56,15 @@ export default function Chat({ lesson }) {
     <>
       {open && (
         <section role="dialog" aria-label="Study helper" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-          className="fixed bottom-24 right-4 z-40 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#141416] shadow-2xl sm:right-6">
-          <header className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-4">
-            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
+          className="fixed bottom-24 right-4 z-40 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-fg/10 bg-pop shadow-2xl sm:right-6">
+          <header className="flex items-center gap-3 border-b border-fg/[0.06] px-5 py-4">
+            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">Study helper</h2>
               <p className="truncate text-xs text-muted">Kana, radicals and readings</p>
             </div>
             {msgs.length > 0 && (
-              <button onClick={() => { setMsgs([]); setError(null); }} className="rounded-full px-3 py-1 text-xs text-muted transition hover:bg-white/5 hover:text-ink">Clear</button>
+              <button onClick={() => { setMsgs([]); setError(null); }} className="rounded-full px-3 py-1 text-xs text-muted transition hover:bg-fg/5 hover:text-ink">Clear</button>
             )}
           </header>
 
@@ -84,18 +84,18 @@ export default function Chat({ lesson }) {
           {lesson && (
             <button type="button" onClick={() => setShare((s) => !s)} aria-pressed={share} aria-label={`Let the helper see this lesson: ${lesson.label}`}
               title={share ? 'Click to hide this lesson from the helper' : 'Click to let the helper see this lesson'}
-              className={`mx-3 mb-2 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xs transition ${share ? 'border-jade/30 bg-jade/10 text-jade hover:bg-jade/15' : 'border-white/10 text-muted hover:text-ink'}`}>
+              className={`mx-3 mb-2 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xs transition ${share ? 'border-jade/30 bg-jade/10 text-jade hover:bg-jade/15' : 'border-fg/10 text-muted hover:text-ink'}`}>
               {share ? <Eye size={13} className="shrink-0" /> : <EyeOff size={13} className="shrink-0" />}
               <span className="truncate">{share ? `Sees ${lesson.label}` : 'Can’t see your lesson'}</span>
             </button>
           )}
-          <form onSubmit={send} className="flex items-end gap-2 border-t border-white/[0.06] p-3">
+          <form onSubmit={send} className="flex items-end gap-2 border-t border-fg/[0.06] p-3">
             <textarea ref={input} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={2000}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); }}
               placeholder="Ask about a character…" aria-label="Your question"
-              className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm outline-none transition [field-sizing:content] placeholder:text-muted/70 focus:border-white/25" />
+              className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-2xl border border-fg/10 bg-fg/[0.04] px-4 py-2.5 text-sm outline-none transition [field-sizing:content] placeholder:text-muted/70 focus:border-fg/25" />
             <button type="submit" disabled={busy || !text.trim()} aria-label="Send"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-black transition hover:bg-white/90 disabled:opacity-40">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg text-on-fg transition hover:bg-fg/90 disabled:opacity-40">
               <ArrowUp size={18} />
             </button>
           </form>
@@ -104,7 +104,7 @@ export default function Chat({ lesson }) {
       )}
 
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Close study helper' : 'Open study helper'}
-        className="fixed bottom-5 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-seal to-[#ff9a5c] text-white shadow-[0_12px_32px_-8px_rgb(255_95_120/0.65)] transition hover:scale-105 active:scale-95 sm:right-6">
+        className="fixed bottom-5 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-seal to-flame text-white shadow-[0_12px_32px_-8px_rgb(var(--seal)/0.65)] transition hover:scale-105 active:scale-95 sm:right-6">
         {open ? <X size={22} /> : <MessageCircle size={22} />}
       </button>
     </>

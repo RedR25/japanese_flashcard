@@ -51,7 +51,7 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
   const deck = withReading(base, reading);
   const sample = deck.cards[0];
   const best = store.get(bestKey(setup.deck, setup.dir), 0);
-  const opt = (active) => `rounded-2xl border p-4 text-left transition ${active ? 'border-seal bg-seal/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`;
+  const opt = (active) => `rounded-2xl border p-4 text-left transition ${active ? 'border-seal bg-seal/10' : 'border-fg/10 bg-fg/[0.03] hover:border-fg/25'}`;
   const glyph = <span className={fontOf(deck)} lang={langAttr(deck)}>{sample.glyph}</span>;
 
   return (
@@ -101,7 +101,7 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
         </button>
       </div>
 
-      <button onClick={onStart} className="mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-base font-semibold text-black transition hover:bg-white/90 active:scale-[.99]">
+      <button onClick={onStart} className="mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fg text-base font-semibold text-on-fg transition hover:bg-fg/90 active:scale-[.99]">
         <Rocket size={18} />Launch
       </button>
       <p className="mt-4 text-center text-xs leading-relaxed text-muted">
@@ -112,7 +112,7 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
   );
 }
 
-const Kbd = ({ children }) => <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-sans text-[11px]">{children}</kbd>;
+const Kbd = ({ children }) => <kbd className="rounded border border-fg/15 bg-fg/5 px-1.5 py-0.5 font-sans text-[11px]">{children}</kbd>;
 
 function Game({ deck, dir, onEnd, onQuit }) {
   const g = useRef(null);
@@ -197,11 +197,11 @@ function Game({ deck, dir, onEnd, onQuit }) {
   const flash = s.fx.some((f) => f.kind === 'crash' && s.time - f.t < 0.3);
 
   return ( // fixed: the game covers the app shell (sidebar, chat button) while it runs
-    <div className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] select-none flex-col bg-[#05050a]">
-      <header className="flex items-center gap-2 border-b border-white/5 px-3 py-2 sm:gap-3 sm:px-5">
+    <div data-mode="dark" className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] select-none flex-col bg-[#05050a] text-ink">
+      <header className="flex items-center gap-2 border-b border-fg/5 px-3 py-2 sm:gap-3 sm:px-5">
         <button onClick={onQuit} className="rounded-lg p-2 text-muted hover:text-ink" aria-label="Quit to setup"><ArrowLeft size={20} /></button>
         <div className="flex gap-1" role="img" aria-label={`${s.lives} lives left`}>
-          {Array.from({ length: LIVES }, (_, i) => <Heart key={i} size={18} className={i < s.lives ? 'fill-seal text-seal' : 'text-white/15'} />)}
+          {Array.from({ length: LIVES }, (_, i) => <Heart key={i} size={18} className={i < s.lives ? 'fill-seal text-seal' : 'text-fg/15'} />)}
         </div>
         <div className="mx-auto text-center">
           <div className="text-2xl font-semibold tabular-nums leading-none">{s.score}</div>
@@ -254,7 +254,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
         )}
       </div>
 
-      <div className="border-t border-white/5 p-3 sm:p-4">
+      <div className="border-t border-fg/5 p-3 sm:p-4">
         <input key={miss} ref={input} autoFocus value={text} placeholder={dir === 'forward' ? 'Type the reading…' : 'Type the character…'}
           onChange={(e) => { setText(e.target.value); if (!e.nativeEvent.isComposing) fire(e.target.value, false); }}
           onCompositionEnd={(e) => fire(e.currentTarget.value, false)}
@@ -265,7 +265,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
           }}
           lang={dir === 'reverse' ? langAttr(deck) : 'en'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
           aria-label="Answer"
-          className={`mx-auto block h-12 w-full max-w-md rounded-full border bg-white/[0.04] px-5 text-center text-lg outline-none transition placeholder:text-muted/60 focus:bg-white/[0.07] ${miss ? 'animate-shake' : ''} ${dead ? 'border-seal/60 text-seal' : 'border-white/10 focus:border-white/25'}`} />
+          className={`mx-auto block h-12 w-full max-w-md rounded-full border bg-fg/[0.04] px-5 text-center text-lg outline-none transition placeholder:text-muted/60 focus:bg-fg/[0.07] ${miss ? 'animate-shake' : ''} ${dead ? 'border-seal/60 text-seal' : 'border-fg/10 focus:border-fg/25'}`} />
       </div>
     </div>
   );
@@ -281,7 +281,7 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
 
       <div className="mt-8 grid grid-cols-3 gap-3">
         {[['Destroyed', result.kills], ['Level', result.level], ['Best combo', result.bestCombo]].map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-white/10 bg-white/[0.03] py-4">
+          <div key={k} className="rounded-2xl border border-fg/10 bg-fg/[0.03] py-4">
             <div className="text-2xl font-semibold tabular-nums">{v}</div>
             <div className="text-xs text-muted">{k}</div>
           </div>
@@ -293,7 +293,7 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">These got through</h2>
           <div className="flex flex-wrap gap-2">
             {result.missed.map((c) => (
-              <span key={c.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+              <span key={c.id} className="rounded-xl border border-fg/10 bg-fg/[0.03] px-3 py-2">
                 <span className={`${font} mr-2 text-xl font-bold`} lang={langAttr(deck)}>{c.glyph}</span><span className="text-sm text-muted">{c.answer}</span>
               </span>
             ))}
@@ -302,9 +302,9 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
       )}
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
-        <button onClick={onAgain} className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black hover:bg-white/90">Play again</button>
-        <button onClick={onSetup} className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold hover:bg-white/5">Change setup</button>
-        <a href={`#/d/${deck.id}`} className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold hover:bg-white/5">Study {deck.title}</a>
+        <button onClick={onAgain} className="rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg hover:bg-fg/90">Play again</button>
+        <button onClick={onSetup} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold hover:bg-fg/5">Change setup</button>
+        <a href={`#/d/${deck.id}`} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold hover:bg-fg/5">Study {deck.title}</a>
       </div>
     </div>
   );

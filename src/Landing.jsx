@@ -21,16 +21,16 @@ export default function Landing({ known, account, openAuth: setAuth }) {
       {/* Clip sideways only (the glow is wider than phones) so the fan's lower corners and shadows aren't cut. */}
       <div className="relative overflow-x-clip">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-20rem] h-[40rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_95_143/0.18),transparent)]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.06)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(var(--fg)/0.06)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
 
         {/* lg+: a 1fr | auto | 1fr grid centers the nav on the page, not in the gap between logo and buttons. */}
         <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
           <a href="#/" className="flex items-center gap-2.5 justify-self-start font-semibold" aria-label="Tomoling home">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>
             <span className="hidden text-lg tracking-tight sm:block">Tomoling</span>
           </a>
-          <nav className="hidden items-center rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm backdrop-blur lg:flex">
-            <span className="rounded-full bg-white/10 px-4 py-1.5 font-medium">Home</span>
+          <nav className="hidden items-center rounded-full border border-fg/10 bg-fg/[0.04] p-1 text-sm backdrop-blur lg:flex">
+            <span className="rounded-full bg-fg/10 px-4 py-1.5 font-medium">Home</span>
             {[['decks', 'Decks'], ['how', 'How it works']].map(([id, label]) => (
               <button key={id} onClick={() => scrollTo(id)} className="rounded-full px-4 py-1.5 text-muted transition hover:text-ink">{label}</button>
             ))}
@@ -39,8 +39,8 @@ export default function Landing({ known, account, openAuth: setAuth }) {
           <div className="flex items-center gap-2 justify-self-end">
             {account.user ? <UserMenu account={account} /> : account.enabled && (
               <>
-                <button onClick={() => setAuth('signin')} className="rounded-full px-4 py-2 text-sm font-medium text-ink/90 transition hover:bg-white/5">Sign in</button>
-                <button onClick={() => setAuth('signup')} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-white/90">Request access</button>
+                <button onClick={() => setAuth('signin')} className="rounded-full px-4 py-2 text-sm font-medium text-ink/90 transition hover:bg-fg/5">Sign in</button>
+                <button onClick={() => setAuth('signup')} className="rounded-full bg-fg px-4 py-2 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Request access</button>
               </>
             )}
           </div>
@@ -48,7 +48,7 @@ export default function Landing({ known, account, openAuth: setAuth }) {
 
         <section className="relative z-10 mx-auto max-w-6xl px-4 pt-10 text-center sm:px-6 sm:pt-16">
           <button onClick={() => scrollTo('decks')}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-xs text-muted transition hover:text-ink">
+            className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-fg/[0.04] py-1 pl-1 pr-3 text-xs text-muted transition hover:text-ink">
             <span className="rounded-full bg-jade/15 px-2 py-0.5 font-medium text-jade">New</span>
             50 Chinese radicals · Bộ thủ
           </button>
@@ -59,10 +59,10 @@ export default function Landing({ known, account, openAuth: setAuth }) {
             Hiragana, katakana and 50 common Chinese radicals. Get one wrong and it comes back a few cards later.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href="#/d/hiragana" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90">
+            <a href="#/d/hiragana" className="inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">
               Start with hiragana<ArrowRight size={16} />
             </a>
-            <button onClick={() => scrollTo('decks')} className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold transition hover:bg-white/5">Browse decks</button>
+            <button onClick={() => scrollTo('decks')} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold transition hover:bg-fg/5">Browse decks</button>
           </div>
 
           <Cursor className="left-[4%] top-[42%] animate-float" color="#ff5f8f" label="あ = a" />
@@ -90,12 +90,12 @@ export default function Landing({ known, account, openAuth: setAuth }) {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
-        <a href="#/play" className="group flex flex-col gap-8 overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#5b7cff]/20 via-transparent to-[#a77bff]/10 p-8 transition hover:border-white/20 sm:flex-row sm:items-center sm:p-10">
+        <a href="#/play" className="group flex flex-col gap-8 overflow-hidden rounded-[28px] border border-fg/10 bg-gradient-to-br from-[#5b7cff]/20 via-transparent to-[#a77bff]/10 p-8 transition hover:border-fg/20 sm:flex-row sm:items-center sm:p-10">
           <div className="flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ea2ff]">New game</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ea2ff] [[data-mode=light]_&]:text-[#4a5fd6]">New game</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Asteroid Shooter</h2>
             <p className="mt-2 max-w-md text-muted">Characters rain down as asteroids. Type the reading, or the character itself, to blast them before they land.</p>
-            <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black">Play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
+            <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-on-fg">Play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
           </div>
           <div aria-hidden className="relative h-40 sm:w-72">
             {[['か', 'left-[8%] top-[10%] h-16 w-16', 'animate-float'], ['人', 'left-[52%] top-0 h-20 w-20', 'animate-float [animation-delay:-2s]'], ['ア', 'left-[30%] top-[58%] h-14 w-14', 'animate-float [animation-delay:-4s]']].map(([c, pos, anim]) => (
@@ -116,15 +116,15 @@ export default function Landing({ known, account, openAuth: setAuth }) {
           <Step icon={<Cloud size={18} />} title="Sync">Sign in with Google and your progress follows you to every device.</Step>
         </div>
         {!account.user && account.enabled && (
-          <div className="mt-12 flex flex-col items-center gap-4 rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent px-6 py-12 text-center">
+          <div className="mt-12 flex flex-col items-center gap-4 rounded-[28px] border border-fg/10 bg-gradient-to-b from-fg/[0.06] to-transparent px-6 py-12 text-center">
             <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tomoling is invite-only</h3>
             <p className="max-w-md text-muted">Request access with your Google account. Once the admin approves you, your progress syncs to every device.</p>
-            <button onClick={() => setAuth('signup')} className="mt-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90">Request access</button>
+            <button onClick={() => setAuth('signup')} className="mt-2 rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Request access</button>
           </div>
         )}
       </section>
 
-      <footer className="border-t border-white/5 py-8 text-center text-xs text-muted">Tomoling · 友 · Japanese & Chinese flashcards</footer>
+      <footer className="border-t border-fg/5 py-8 text-center text-xs text-muted">Tomoling · 友 · Japanese & Chinese flashcards</footer>
 
     </>
   );
@@ -161,7 +161,7 @@ function FanCard({ deck, learned }) {
 function DeckRow({ deck, learned }) {
   const pct = Math.round((learned / deck.cards.length) * 100);
   return (
-    <a href={`#/d/${deck.id}`} className="group flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-white/20 hover:bg-white/[0.06]">
+    <a href={`#/d/${deck.id}`} className="group flex items-center gap-4 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4 transition hover:border-fg/20 hover:bg-fg/[0.06]">
       <span className={`${fontOf(deck)} grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-2xl font-bold text-white`} style={{ background: gradient(deck) }} lang={langAttr(deck)}>
         {deck.native.slice(0, 2)}
       </span>
@@ -172,7 +172,7 @@ function DeckRow({ deck, learned }) {
         </span>
         <span className="block truncate text-sm text-muted">{deck.blurb}</span>
         <span className="mt-2 flex items-center gap-2 text-xs tabular-nums text-muted">
-          <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-jade transition-[width] duration-500" style={{ width: `${pct}%` }} /></span>
+          <span className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10"><span className="block h-full rounded-full bg-jade transition-[width] duration-500" style={{ width: `${pct}%` }} /></span>
           {learned}/{deck.cards.length}
         </span>
       </span>
@@ -190,10 +190,10 @@ const SectionTitle = ({ kicker, title, sub }) => (
 
 function Step({ icon, title, keys, children }) {
   return (
-    <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+    <div className="rounded-3xl border border-fg/10 bg-fg/[0.03] p-6">
       <div className="flex items-center justify-between">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06]">{icon}</span>
-        {keys && <span className="flex gap-1">{keys.map((k) => <kbd key={k} className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-sans text-xs text-muted">{k}</kbd>)}</span>}
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-fg/[0.06]">{icon}</span>
+        {keys && <span className="flex gap-1">{keys.map((k) => <kbd key={k} className="rounded-md border border-fg/15 bg-fg/5 px-2 py-0.5 font-sans text-xs text-muted">{k}</kbd>)}</span>}
       </div>
       <h3 className="mt-5 text-lg font-semibold">{title}</h3>
       <p className="mt-1 text-sm text-muted">{children}</p>

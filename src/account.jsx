@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Cloud, LogOut, ShieldCheck, X } from 'lucide-react';
+import { Check, Cloud, LogOut, Settings, ShieldCheck, X } from 'lucide-react';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY; // Cloudflare Turnstile; unset = no captcha
@@ -44,7 +44,7 @@ function useTurnstile(open) {
     loadTurnstile().then((t) => {
       if (!live) return;
       s.id = t.render(box.current, {
-        sitekey: SITE_KEY, theme: 'dark', size: 'flexible', appearance: 'interaction-only', 'refresh-expired': 'auto',
+        sitekey: SITE_KEY, theme: document.documentElement.dataset.mode === 'light' ? 'light' : 'dark', size: 'flexible', appearance: 'interaction-only', 'refresh-expired': 'auto',
         callback: (token) => { Object.assign(s, { token, broken: false }); s.waiting.splice(0).forEach((w) => w.resolve(token)); },
         'expired-callback': () => { s.token = null; },
         'error-callback': () => { s.broken = true; fail(); return true; }, // it retries by itself; until then sign-in says so
@@ -199,33 +199,33 @@ export function AuthDialog({ mode, setMode, onClose, account }) {
   const switchTo = (m) => { setMode(m); setError(null); };
   const tab = (m, label) => (
     <button type="button" onClick={() => switchTo(m)} aria-pressed={mode === m}
-      className={`flex-1 rounded-full py-2 text-sm font-medium transition ${mode === m ? 'bg-white text-black' : 'text-muted hover:text-ink'}`}>{label}</button>
+      className={`flex-1 rounded-full py-2 text-sm font-medium transition ${mode === m ? 'bg-fg text-on-fg' : 'text-muted hover:text-ink'}`}>{label}</button>
   );
 
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-labelledby="auth-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[28px] border border-white/10 bg-[#141416] p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm">
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[28px] border border-fg/10 bg-pop p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm">
       {open && (
         <div className="relative p-7">
-          <button onClick={onClose} className="absolute right-4 top-4 rounded-full p-2 text-muted hover:bg-white/5 hover:text-ink" aria-label="Close"><X size={18} /></button>
-          <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-xl font-bold text-white" aria-hidden>友</div>
+          <button onClick={onClose} className="absolute right-4 top-4 rounded-full p-2 text-muted hover:bg-fg/5 hover:text-ink" aria-label="Close"><X size={18} /></button>
+          <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-seal to-flame font-ja text-xl font-bold text-white" aria-hidden>友</div>
           <h2 id="auth-title" className="text-2xl font-semibold tracking-tight">{signup ? 'Request access' : 'Welcome back'}</h2>
           <p className="mt-1.5 text-sm text-muted">{signup ? 'New accounts are approved by the admin.' : 'Sign in to sync your learned cards.'}</p>
 
-          <div className="mt-6 flex rounded-full border border-white/10 bg-white/[0.03] p-1">{tab('signin', 'Sign in')}{tab('signup', 'Request access')}</div>
+          <div className="mt-6 flex rounded-full border border-fg/10 bg-fg/[0.03] p-1">{tab('signin', 'Sign in')}{tab('signup', 'Request access')}</div>
 
           {pending && signup ? (
-            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="mt-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
               <p className="text-sm">No Tomoling account for <span className="font-medium">{pending.email}</span> yet.</p>
               <button onClick={() => submit(pending.token, 'signup')} disabled={busy}
-                className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">
+                className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-fg text-sm font-semibold text-on-fg transition hover:bg-fg/90 disabled:opacity-60">
                 {busy ? <Spinner /> : 'Request access'}
               </button>
               <button onClick={google} disabled={busy} className="mt-2 w-full text-xs text-muted hover:text-ink">Use a different Google account</button>
             </div>
           ) : (
             <button onClick={google} disabled={busy}
-              className="mt-5 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-white text-sm font-semibold text-black transition hover:bg-white/90 active:scale-[.98] disabled:opacity-60">
+              className="mt-5 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-fg text-sm font-semibold text-on-fg transition hover:bg-fg/90 active:scale-[.98] disabled:opacity-60">
               {busy ? <Spinner /> : <><GoogleG />{signup ? 'Request access with Google' : 'Sign in with Google'}</>}
             </button>
           )}
@@ -252,7 +252,7 @@ export function AuthDialog({ mode, setMode, onClose, account }) {
   );
 }
 
-const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" aria-label="Loading" />;
+const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-on-fg/20 border-t-on-fg" aria-label="Loading" />;
 
 const SYNC_LABEL = { idle: 'Synced', saving: 'Saving…', saved: 'Synced', error: 'Sync failed, retrying on next change' };
 
@@ -260,13 +260,13 @@ export function UserMenu({ account }) {
   const { name, email, picture, status, isAdmin, pendingCount } = account.user;
   return (
     <details className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 text-sm hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-fg/10 bg-fg/5 py-1 pl-1 pr-3 text-sm hover:bg-fg/10 [&::-webkit-details-marker]:hidden">
         {picture
           ? <img src={picture} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
           : <span className="grid h-7 w-7 place-items-center rounded-full bg-seal text-xs font-bold text-white">{(name || email)[0].toUpperCase()}</span>}
         <span className="hidden max-w-[8rem] truncate sm:block">{name?.split(' ')[0] || email}</span>
       </summary>
-      <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#141416] p-2 shadow-2xl">
+      <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-fg/10 bg-pop p-2 shadow-2xl">
         <div className="px-3 py-2">
           <div className="truncate text-sm font-medium">{name || email}</div>
           <div className="truncate text-xs text-muted">{email}</div>
@@ -279,12 +279,15 @@ export function UserMenu({ account }) {
           <div className={`px-3 pb-2 text-xs ${status === 'denied' ? 'text-seal' : 'text-muted'}`}>{status === 'denied' ? 'Not approved' : 'Pending approval'}</div>
         )}
         {isAdmin && (
-          <a href="#/admin" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-white/5 hover:text-ink">
+          <a href="#/admin" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-fg/5 hover:text-ink">
             <ShieldCheck size={15} />Manage access
             {pendingCount > 0 && <span className="ml-auto rounded-full bg-seal px-1.5 text-[11px] font-semibold text-white">{pendingCount}</span>}
           </a>
         )}
-        <button onClick={account.signOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-white/5 hover:text-ink">
+        <a href="#/settings" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-fg/5 hover:text-ink">
+          <Settings size={15} />Settings
+        </a>
+        <button onClick={account.signOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-fg/5 hover:text-ink">
           <LogOut size={15} />Sign out
         </button>
       </div>

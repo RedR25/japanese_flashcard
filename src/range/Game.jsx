@@ -50,21 +50,21 @@ export function Crosshair({ c }) {
 // down. rows: undefined while loading, null when the server can't be reached.
 const MEDAL = { 1: 'text-amber-300', 2: 'text-zinc-300', 3: 'text-orange-400' };
 export function Leaderboard({ rows, empty, modes = false }) {
-  const note = (text) => <p className="py-4 text-center text-sm text-white/50">{text}</p>;
+  const note = (text) => <p className="py-4 text-center text-sm text-fg/50">{text}</p>;
   if (rows === undefined) return note('Loading…');
   if (rows === null) return note('Leaderboard unavailable right now.');
   if (!rows.length) return note(empty);
   return (
     <ol className="grid gap-1">
       {rows.map((r, i) => (
-        <li key={i} className={`flex items-center gap-3 rounded-xl px-3 py-1.5 ${r.me ? 'bg-seal/15 ring-1 ring-inset ring-seal/40' : 'bg-white/[0.03]'} ${r.rank > 10 ? 'mt-2' : ''}`}>
-          <span className={`w-5 shrink-0 text-right text-xs font-semibold tabular-nums ${MEDAL[r.rank] || 'text-white/50'}`}>{r.rank}</span>
+        <li key={i} className={`flex items-center gap-3 rounded-xl px-3 py-1.5 ${r.me ? 'bg-seal/15 ring-1 ring-inset ring-seal/40' : 'bg-fg/[0.03]'} ${r.rank > 10 ? 'mt-2' : ''}`}>
+          <span className={`w-5 shrink-0 text-right text-xs font-semibold tabular-nums ${MEDAL[r.rank] || 'text-fg/50'}`}>{r.rank}</span>
           {r.picture
             ? <img src={r.picture} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-6 w-6 shrink-0 rounded-full" />
             : <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-seal text-[10px] font-bold text-white">{(r.name || '?')[0].toUpperCase()}</span>}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{r.name || 'Player'}{r.me && <span className="text-white/50"> · you</span>}</span>
-            {modes && r.mode && <span className="block truncate text-[11px] text-white/45">{pairName(r.mode)}</span>}
+            <span className="block truncate text-sm font-medium">{r.name || 'Player'}{r.me && <span className="text-fg/50"> · you</span>}</span>
+            {modes && r.mode && <span className="block truncate text-[11px] text-fg/45">{pairName(r.mode)}</span>}
           </span>
           <span className="text-sm font-semibold tabular-nums">{r.score.toLocaleString()}</span>
         </li>
@@ -77,8 +77,8 @@ export function Leaderboard({ rows, empty, modes = false }) {
 export function Boards({ title, chapter, total }) {
   const head = (name, sub) => (
     <p className="mb-2.5 flex items-baseline gap-2 text-xs">
-      <span className="shrink-0 font-semibold uppercase tracking-[0.18em] text-white/55">{name}</span>
-      <span className="truncate text-white/40">{sub}</span>
+      <span className="shrink-0 font-semibold uppercase tracking-[0.18em] text-fg/55">{name}</span>
+      <span className="truncate text-fg/40">{sub}</span>
     </p>
   );
   return (
@@ -86,7 +86,7 @@ export function Boards({ title, chapter, total }) {
       <h2 className="flex items-center gap-2 text-sm font-semibold"><Trophy size={16} className="text-seal" />Leaderboards</h2>
       <section>{head('Chapter', title)}<Leaderboard rows={chapter} modes empty="No scores yet. Set the first one." /></section>
       <section>{head('Total', 'every chapter’s best, added up')}<Leaderboard rows={total} empty="No scores yet." /></section>
-      <p className="text-xs leading-relaxed text-white/40">Your best per chapter counts, whatever pair you play. Tomoling members see your name and photo here.</p>
+      <p className="text-xs leading-relaxed text-fg/40">Your best per chapter counts, whatever pair you play. Tomoling members see your name and photo here.</p>
     </div>
   );
 }
@@ -233,27 +233,27 @@ export default function Game({ run, onAgain, onExit }) {
   const noRaw = raw === false || (raw === null && !chromium());
 
   return (
-    <div className="fixed inset-0 z-50 select-none overflow-hidden bg-[#090a10] text-ink">
+    <div data-mode="dark" className="fixed inset-0 z-50 select-none overflow-hidden bg-[#090a10] text-ink">
       <canvas ref={canvas} className="block h-full w-full" />
 
       {(phase === 'play' || phase === 'paused') && s && (
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute left-5 top-4">
             <p className="text-sm font-semibold">{run.title}</p>
-            <p className="text-xs tabular-nums text-white/60">{s.cleared} cleared</p>
+            <p className="text-xs tabular-nums text-fg/60">{s.cleared} cleared</p>
           </div>
           <div className="absolute right-5 top-4 text-right">
             <p className="text-2xl font-semibold tabular-nums">{s.score.toLocaleString()}</p>
             <p className={`text-lg font-semibold tabular-nums ${left <= 10_000 ? 'text-seal' : ''}`}>{clock(left)}</p>
-            <p className="text-xs tabular-nums text-white/60">{s.shots ? Math.round((s.hits / s.shots) * 100) : 100}% accuracy</p>
+            <p className="text-xs tabular-nums text-fg/60">{s.shots ? Math.round((s.hits / s.shots) * 100) : 100}% accuracy</p>
           </div>
           {phase === 'play' && shown && (
             <div className="absolute inset-x-0 top-[5%] flex flex-col items-center px-4 text-center [text-shadow:0_2px_14px_rgb(0_0_0/0.7)]">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/55">{SIDE[shown.from].label} → {SIDE[shown.to].label}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-fg/55">{SIDE[shown.from].label} → {SIDE[shown.to].label}</span>
               <Say side={shown.from} className="mt-1 text-5xl font-bold">{shown.word[shown.from]}</Say>
               {s.late
                 ? <Say side={shown.to} className="mt-2 text-2xl font-semibold text-seal">{shown.word[shown.to]}</Say>
-                : hint && <Say side={HINT[shown.from]} className="mt-1 text-lg text-white/75">{hint}</Say>}
+                : hint && <Say side={HINT[shown.from]} className="mt-1 text-lg text-fg/75">{hint}</Say>}
             </div>
           )}
           {phase === 'play' && <Crosshair c={aim.xhair} />}
@@ -263,42 +263,42 @@ export default function Game({ run, onAgain, onExit }) {
         </div>
       )}
 
-      {phase === 'loading' && <Panel><p className="text-sm text-white/70">Loading the range…</p></Panel>}
+      {phase === 'loading' && <Panel><p className="text-sm text-fg/70">Loading the range…</p></Panel>}
 
       {(phase === 'ready' || phase === 'paused') && (
         <Panel>
           <div className="w-full max-w-sm text-center">
-            <button onClick={() => eng.current?.lock()} className="w-full rounded-3xl border border-white/10 bg-[#141416] px-6 py-8 transition hover:border-white/25">
+            <button onClick={() => eng.current?.lock()} className="w-full rounded-3xl border border-fg/10 bg-pop px-6 py-8 transition hover:border-fg/25">
               <span className="block text-2xl font-semibold">{phase === 'ready' ? 'Click to start' : 'Paused'}</span>
-              <span className="mt-1 block text-sm text-white/60">
+              <span className="mt-1 block text-sm text-fg/60">
                 {lockFailed ? 'Click again. The browser needs a moment after Esc.' : phase === 'ready' ? 'Shoot the disc that matches the word at the top.' : 'Click to resume. The clock is stopped.'}
               </span>
               {phase === 'ready' && (
-                <span className="mt-3 block text-xs leading-relaxed text-white/60">
+                <span className="mt-3 block text-xs leading-relaxed text-fg/60">
                   You have 1 minute. Discs shrink as time passes: hit the right one fast for up to {hitPoints(0, false, still)}
                   {still && ' (100 when they drift)'}. A wrong word or a disc you let vanish costs {PENALTY}.
                 </span>
               )}
-              <span className="mt-4 block text-xs text-white/45">
+              <span className="mt-4 block text-xs text-fg/45">
                 Esc pauses · CS2 sens {aim.sens} at {aim.dpi} DPI = {cmPer360(aim.sens, aim.dpi).toFixed(1)} cm/360°
               </span>
             </button>
             {noRaw && (
-              <p className="mt-3 text-xs leading-relaxed text-white/55">
+              <p className="mt-3 text-xs leading-relaxed text-fg/55">
                 This browser can&apos;t read raw mouse input, so Windows mouse settings apply. Turn off &quot;Enhance pointer precision&quot; to match CS2, or use Chrome or Edge.
               </p>
             )}
-            <button onClick={onExit} className="mt-4 text-sm text-white/60 transition hover:text-white">Quit to lobby</button>
+            <button onClick={onExit} className="mt-4 text-sm text-fg/60 transition hover:text-fg">Quit to lobby</button>
           </div>
         </Panel>
       )}
 
       {phase === 'error' && (
         <Panel>
-          <div className="max-w-sm rounded-3xl border border-white/10 bg-[#141416] p-6 text-center">
+          <div className="max-w-sm rounded-3xl border border-fg/10 bg-pop p-6 text-center">
             <p className="text-lg font-semibold">The range couldn&apos;t start</p>
-            <p className="mt-1 text-sm text-white/60">It needs WebGL, which this browser or device didn&apos;t allow. ({error})</p>
-            <button onClick={onExit} className="mt-5 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">Back to lobby</button>
+            <p className="mt-1 text-sm text-fg/60">It needs WebGL, which this browser or device didn&apos;t allow. ({error})</p>
+            <button onClick={onExit} className="mt-5 rounded-full bg-fg px-5 py-2 text-sm font-semibold text-on-fg">Back to lobby</button>
           </div>
         </Panel>
       )}
@@ -323,39 +323,39 @@ export function Results({ run, result, board, onAgain, onExit }) {
     <div className="absolute inset-0 overflow-y-auto bg-black/60 backdrop-blur-md lg:flex lg:overflow-hidden">
       <div className="lg:flex-1 lg:overflow-y-auto">
         <div className="grid min-h-full place-items-center p-6">
-          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#141416] p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50">{run.title}</p>
+          <div className="w-full max-w-md rounded-3xl border border-fg/10 bg-pop p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fg/50">{run.title}</p>
             <p className="mt-1 text-4xl font-semibold tabular-nums">{result.score.toLocaleString()}</p>
-            <p className={`text-sm ${newBest ? 'text-jade' : 'text-white/60'}`}>{verdict()}</p>
+            <p className={`text-sm ${newBest ? 'text-jade' : 'text-fg/60'}`}>{verdict()}</p>
             <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
               {[['Words', result.cleared], ['Accuracy', `${Math.round(result.acc * 100)}%`], ['Avg to hit', `${Math.round(result.ms).toLocaleString()} ms`]].map(([k, v]) => (
-                <div key={k} className="rounded-2xl bg-white/[0.04] px-2 py-3">
-                  <dt className="text-[11px] uppercase tracking-wider text-white/50">{k}</dt>
+                <div key={k} className="rounded-2xl bg-fg/[0.04] px-2 py-3">
+                  <dt className="text-[11px] uppercase tracking-wider text-fg/50">{k}</dt>
                   <dd className="mt-1 font-semibold tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
             {result.missed.length > 0 && (
               <>
-                <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-white/50">Words you missed</h3>
+                <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-fg/50">Words you missed</h3>
                 <ul className="mt-2 grid gap-1.5">
                   {result.missed.map((m) => (
-                    <li key={m.word[m.from]} className="flex items-baseline justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
+                    <li key={m.word[m.from]} className="flex items-baseline justify-between gap-3 rounded-xl bg-fg/[0.04] px-3 py-2">
                       <Say side={m.from} className="font-semibold">{m.word[m.from]}</Say>
-                      <Say side={m.to} className="text-right text-sm text-white/70">{m.word[m.to]}</Say>
+                      <Say side={m.to} className="text-right text-sm text-fg/70">{m.word[m.to]}</Say>
                     </li>
                   ))}
                 </ul>
               </>
             )}
             <div className="mt-6 flex gap-3">
-              <button onClick={onAgain} className="flex-1 rounded-full bg-white py-3 text-sm font-semibold text-black transition hover:bg-white/90">Play again</button>
-              <button onClick={onExit} className="flex-1 rounded-full border border-white/15 py-3 text-sm font-semibold transition hover:bg-white/5">Lobby</button>
+              <button onClick={onAgain} className="flex-1 rounded-full bg-fg py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Play again</button>
+              <button onClick={onExit} className="flex-1 rounded-full border border-fg/15 py-3 text-sm font-semibold transition hover:bg-fg/5">Lobby</button>
             </div>
           </div>
         </div>
       </div>
-      <aside aria-label="Leaderboards" className="border-t border-white/10 bg-[#0e0f15]/95 p-6 lg:w-1/4 lg:min-w-[20rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
+      <aside aria-label="Leaderboards" className="border-t border-fg/10 bg-[#0e0f15]/95 p-6 lg:w-1/4 lg:min-w-[20rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0">
         <Boards title={run.title} chapter={board === null ? null : board?.chapter} total={board === null ? null : board?.total} />
       </aside>
     </div>

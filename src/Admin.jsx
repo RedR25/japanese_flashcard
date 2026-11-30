@@ -15,9 +15,9 @@ const TABS = [['pending', 'Pending'], ['approved', 'Approved'], ['denied', 'Deni
 const EMPTY = { pending: 'No pending requests.', approved: 'Nobody approved yet.', denied: 'Nobody denied.' };
 // [label, next status, style] per tab
 const ACTIONS = {
-  pending: [['Approve', 'approved', 'bg-white text-black hover:bg-white/90'], ['Deny', 'denied', 'border border-white/10 text-seal hover:bg-seal/10']],
-  approved: [['Revoke', 'denied', 'border border-white/10 text-seal hover:bg-seal/10']],
-  denied: [['Approve', 'approved', 'bg-white text-black hover:bg-white/90']],
+  pending: [['Approve', 'approved', 'bg-fg text-on-fg hover:bg-fg/90'], ['Deny', 'denied', 'border border-fg/10 text-seal hover:bg-seal/10']],
+  approved: [['Revoke', 'denied', 'border border-fg/10 text-seal hover:bg-seal/10']],
+  denied: [['Approve', 'approved', 'bg-fg text-on-fg hover:bg-fg/90']],
 };
 
 const Avatar = ({ u }) => u.picture
@@ -51,7 +51,7 @@ export default function Admin({ account }) {
   };
 
   if (!isAdmin) {
-    return <div className="mx-auto max-w-2xl rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-muted">Admins only.</div>;
+    return <div className="mx-auto max-w-2xl rounded-3xl border border-fg/10 bg-fg/[0.03] p-8 text-center text-sm text-muted">Admins only.</div>;
   }
 
   const count = (s) => users?.filter((u) => u.status === s).length ?? 0;
@@ -62,11 +62,11 @@ export default function Admin({ account }) {
       <h1 className="text-3xl font-semibold tracking-tight">Manage access</h1>
       <p className="mt-1.5 text-sm text-muted">Only approved people get into Tomoling.</p>
 
-      <div className="mt-6 flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+      <div className="mt-6 flex rounded-full border border-fg/10 bg-fg/[0.03] p-1">
         {TABS.map(([s, label]) => (
           <button key={s} type="button" onClick={() => setTab(s)} aria-pressed={tab === s}
-            className={`flex-1 rounded-full py-2 text-sm font-medium transition ${tab === s ? 'bg-white text-black' : 'text-muted hover:text-ink'}`}>
-            {label} <span className={tab === s ? 'text-black/60' : s === 'pending' && count(s) ? 'text-seal' : ''}>{count(s)}</span>
+            className={`flex-1 rounded-full py-2 text-sm font-medium transition ${tab === s ? 'bg-fg text-on-fg' : 'text-muted hover:text-ink'}`}>
+            {label} <span className={tab === s ? 'text-on-fg/60' : s === 'pending' && count(s) ? 'text-seal' : ''}>{count(s)}</span>
           </button>
         ))}
       </div>
@@ -80,9 +80,9 @@ export default function Admin({ account }) {
 
       <ul className="mt-4 space-y-2">
         {users === null && !error && <li className="p-6 text-center text-sm text-muted">Loading…</li>}
-        {users && !rows.length && <li className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-muted">{EMPTY[tab]}</li>}
+        {users && !rows.length && <li className="rounded-3xl border border-fg/10 bg-fg/[0.03] p-8 text-center text-sm text-muted">{EMPTY[tab]}</li>}
         {rows.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4">
             <Avatar u={u} />
             <div className="min-w-0 flex-1 basis-40">
               <div className="truncate text-sm font-medium">{u.name || u.email}</div>

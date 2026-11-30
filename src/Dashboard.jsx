@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Crosshair, Layers, LayoutDashboard, LayoutGrid, Rocket, Search as SearchIcon, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Crosshair, Layers, LayoutDashboard, LayoutGrid, Rocket, Search as SearchIcon, Settings, ShieldCheck } from 'lucide-react';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
 import { norm } from './asteroids-logic.js';
 import { VOCAB, learnedIn, wordsIn } from './vocab';
@@ -20,7 +20,7 @@ const matches = (c, t) => [c.glyph, ...(c.glyphAlt || ''), ...(c.examples || [])
   || [c.answer, ...(c.answerSub || '').split(/[·,]/)].some((w) => norm(w).startsWith(t));
 
 const Logo = () => (
-  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
+  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>
 );
 
 export const Emblem = ({ deck, className = '' }) => (
@@ -29,7 +29,7 @@ export const Emblem = ({ deck, className = '' }) => (
 );
 
 export const Panel = ({ title, className = '', style, children }) => (
-  <section style={style} className={`rounded-3xl border border-white/[0.06] bg-card/60 p-5 ${className}`}>
+  <section style={style} className={`rounded-3xl border border-fg/[0.06] bg-card/60 p-5 ${className}`}>
     {title && <h2 className="mb-4 text-sm font-semibold">{title}</h2>}
     {children}
   </section>
@@ -40,7 +40,7 @@ export function Shell({ here, account, known, lesson, children }) {
   const { user } = account;
   const link = (href, id, label, lead, tail) => (
     <a key={id} href={href} aria-current={here === id ? 'page' : undefined}
-      className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${here === id ? 'bg-white/[0.08] text-ink' : 'text-muted hover:bg-white/[0.04] hover:text-ink'}`}>
+      className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${here === id ? 'bg-fg/[0.08] text-ink' : 'text-muted hover:bg-fg/[0.04] hover:text-ink'}`}>
       {lead}<span className="truncate">{label}</span>{tail}
     </a>
   );
@@ -57,7 +57,7 @@ export function Shell({ here, account, known, lesson, children }) {
           {user && <div className="ml-auto shrink-0"><UserMenu account={account} /></div>}
         </header>
 
-        <aside className="border-y border-white/[0.06] lg:sticky lg:top-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto lg:border-y-0 lg:border-r lg:bg-white/[0.015]">
+        <aside className="border-y border-fg/[0.06] lg:sticky lg:top-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto lg:border-y-0 lg:border-r lg:bg-fg/[0.015]">
           <a href="#/" className="hidden items-center gap-2.5 px-6 pt-6 text-lg font-semibold tracking-tight lg:flex"><Logo />Tomoling</a>
           <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] lg:flex-col lg:py-5">
             {link('#/', 'home', 'Dashboard', <LayoutDashboard size={18} className="shrink-0" />)}
@@ -73,6 +73,8 @@ export function Shell({ here, account, known, lesson, children }) {
             {user?.isAdmin && group('Admin')}
             {user?.isAdmin && link('#/admin', 'admin', 'Manage access', <ShieldCheck size={18} className="shrink-0" />,
               user.pendingCount > 0 && <span className="ml-auto rounded-full bg-seal px-1.5 text-[11px] font-semibold text-white">{user.pendingCount}</span>)}
+            {group('You')}
+            {link('#/settings', 'settings', 'Settings', <Settings size={18} className="shrink-0" />)}
           </nav>
         </aside>
 
@@ -93,14 +95,14 @@ function Search() {
       <SearchIcon size={16} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQ('')}
         placeholder="Look up あ, ka, 人, person…" aria-label="Look up a character" autoComplete="off" spellCheck={false}
-        className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-11 pr-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-white/25 focus:bg-white/[0.06]" />
+        className="h-11 w-full rounded-full border border-fg/10 bg-fg/[0.04] pl-11 pr-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-fg/25 focus:bg-fg/[0.06]" />
       {t && (
         // Shown while the box has focus; mousedown is cancelled so clicking a result doesn't blur it away first.
         <ul onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-30 mt-2 hidden max-h-96 overflow-y-auto rounded-2xl border border-white/10 bg-[#141416] p-1.5 shadow-2xl group-focus-within:block">
+          className="absolute inset-x-0 top-full z-30 mt-2 hidden max-h-96 overflow-y-auto rounded-2xl border border-fg/10 bg-pop p-1.5 shadow-2xl group-focus-within:block">
           {hits.length ? hits.map(({ deck, card }) => (
             <li key={card.id}>
-              <a href={`#/d/${deck.id}/browse`} onClick={() => setQ('')} className="flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-white/5">
+              <a href={`#/d/${deck.id}/browse`} onClick={() => setQ('')} className="flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-fg/5">
                 <span className={`${fontOf(deck)} w-10 shrink-0 text-center text-2xl font-bold`} lang={langAttr(deck)}>{card.glyph}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{card.answer}</span>
@@ -132,7 +134,7 @@ export default function Dashboard({ known, account, last }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-6">
-        <section className="enter relative flex overflow-hidden rounded-[28px] bg-[linear-gradient(110deg,#a3214a,#e0475f_55%,#ff7a6b)] p-6 text-white sm:p-8">
+        <section className="enter relative flex overflow-hidden rounded-[28px] bg-[image:var(--banner)] p-6 text-white sm:p-8">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.16)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_left,black,transparent_75%)]" />
           <div className="relative min-w-0 flex-1">
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -156,8 +158,8 @@ export default function Dashboard({ known, account, last }) {
 
         <div className="enter grid gap-3 sm:grid-cols-3" style={{ '--i': 1 }}>
           {features.map(([icon, title, sub, href]) => (
-            <a key={title} href={href} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-card/60 p-4 transition hover:border-white/15 hover:bg-card">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.06]">{icon}</span>
+            <a key={title} href={href} className="flex items-center gap-3 rounded-2xl border border-fg/[0.06] bg-card/60 p-4 transition hover:border-fg/15 hover:bg-card">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-fg/[0.06]">{icon}</span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{title}</span>
                 <span className="block truncate text-xs text-muted">{sub}</span>
@@ -185,7 +187,7 @@ export default function Dashboard({ known, account, last }) {
 function DeckCard({ deck, learned }) {
   const p = pct(learned, deck.cards.length);
   return (
-    <a href={`#/d/${deck.id}`} className="group overflow-hidden rounded-3xl border border-white/[0.06] bg-card/60 transition hover:border-white/15">
+    <a href={`#/d/${deck.id}`} className="group overflow-hidden rounded-3xl border border-fg/[0.06] bg-card/60 transition hover:border-fg/15">
       <div className="relative h-32 overflow-hidden" style={{ background: gradient(deck) }}>
         <span lang={langAttr(deck)}
           className={`${fontOf(deck)} absolute -bottom-5 right-4 font-bold leading-none text-white/90 drop-shadow-[0_8px_0_rgb(0_0_0/0.12)] transition duration-500 ease-out group-hover:-translate-y-1.5 group-hover:-rotate-3 ${deck.emblem.length > 1 ? 'text-[5.5rem]' : 'text-[7.5rem]'}`}>
@@ -202,7 +204,7 @@ function DeckCard({ deck, learned }) {
         </div>
         <p className="mt-0.5 truncate text-xs text-muted">{deck.blurb}</p>
         <div className="mt-4 flex items-center gap-3 text-xs tabular-nums text-muted">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
             <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${p}%`, background: deck.colors[0] }} />
           </span>
           {p}%
@@ -240,7 +242,7 @@ function Overview({ known, learned }) {
       </div>
       <ul className="mt-5 grid grid-cols-3 gap-2 text-center">
         {parts.map((p) => (
-          <li key={p.deck.id} className="rounded-2xl bg-white/[0.03] px-1 py-3">
+          <li key={p.deck.id} className="rounded-2xl bg-fg/[0.03] px-1 py-3">
             <span className="mx-auto mb-2 block h-1 w-5 rounded-full" style={{ background: p.deck.colors[0] }} />
             <span className="block text-sm font-semibold tabular-nums">{p.n}<span className="font-normal text-muted">/{p.total}</span></span>
             <span className="block truncate px-1 text-[11px] text-muted">{p.deck.title}</span>
@@ -259,7 +261,7 @@ function UpNext({ known }) {
           const left = cards.filter((c) => !known.has(c.id));
           return (
             <li key={deck.id}>
-              <a href={`#/d/${deck.id}`} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-white/[0.04]">
+              <a href={`#/d/${deck.id}`} className="flex items-center gap-3 rounded-2xl p-2 transition hover:bg-fg/[0.04]">
                 <Emblem deck={deck} className="h-10 w-10 rounded-xl text-base" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{deck.title}</span>
