@@ -208,7 +208,7 @@ export function AuthDialog({ mode, setMode, onClose, account }) {
       {open && (
         <div className="relative p-7">
           <button onClick={onClose} className="absolute right-4 top-4 rounded-full p-2 text-muted hover:bg-white/5 hover:text-ink" aria-label="Close"><X size={18} /></button>
-          <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-xl font-bold text-white" aria-hidden>文</div>
+          <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-xl font-bold text-white" aria-hidden>友</div>
           <h2 id="auth-title" className="text-2xl font-semibold tracking-tight">{signup ? 'Request access' : 'Welcome back'}</h2>
           <p className="mt-1.5 text-sm text-muted">{signup ? 'New accounts are approved by the admin.' : 'Sign in to sync your learned cards.'}</p>
 
@@ -216,7 +216,7 @@ export function AuthDialog({ mode, setMode, onClose, account }) {
 
           {pending && signup ? (
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-sm">No Moji account for <span className="font-medium">{pending.email}</span> yet.</p>
+              <p className="text-sm">No Tomoling account for <span className="font-medium">{pending.email}</span> yet.</p>
               <button onClick={() => submit(pending.token, 'signup')} disabled={busy}
                 className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">
                 {busy ? <Spinner /> : 'Request access'}
@@ -242,7 +242,7 @@ export function AuthDialog({ mode, setMode, onClose, account }) {
           )}
 
           <p className="mt-6 text-center text-xs text-muted/80">
-            {signup ? 'Already approved? ' : 'New to Moji? '}
+            {signup ? 'Already approved? ' : 'New to Tomoling? '}
             <button onClick={() => switchTo(signup ? 'signin' : 'signup')} className="font-medium text-ink underline-offset-2 hover:underline">{signup ? 'Sign in' : 'Request access'}</button>
           </p>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-muted/60">We store only your email, name, photo, which cards you’ve learned and your Word Range best scores.</p>

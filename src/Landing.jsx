@@ -25,9 +25,9 @@ export default function Landing({ known, account, openAuth: setAuth }) {
 
         {/* lg+: a 1fr | auto | 1fr grid centers the nav on the page, not in the gap between logo and buttons. */}
         <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-          <a href="#/" className="flex items-center gap-2.5 justify-self-start font-semibold" aria-label="Moji home">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">文</span>
-            <span className="hidden text-lg tracking-tight sm:block">Moji</span>
+          <a href="#/" className="flex items-center gap-2.5 justify-self-start font-semibold" aria-label="Tomoling home">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
+            <span className="hidden text-lg tracking-tight sm:block">Tomoling</span>
           </a>
           <nav className="hidden items-center rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm backdrop-blur lg:flex">
             <span className="rounded-full bg-white/10 px-4 py-1.5 font-medium">Home</span>
@@ -117,14 +117,14 @@ export default function Landing({ known, account, openAuth: setAuth }) {
         </div>
         {!account.user && account.enabled && (
           <div className="mt-12 flex flex-col items-center gap-4 rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent px-6 py-12 text-center">
-            <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Moji is invite-only</h3>
+            <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tomoling is invite-only</h3>
             <p className="max-w-md text-muted">Request access with your Google account. Once the admin approves you, your progress syncs to every device.</p>
             <button onClick={() => setAuth('signup')} className="mt-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90">Request access</button>
           </div>
         )}
       </section>
 
-      <footer className="border-t border-white/5 py-8 text-center text-xs text-muted">Moji · 文字 · Kana & Hanzi flashcards</footer>
+      <footer className="border-t border-white/5 py-8 text-center text-xs text-muted">Tomoling · 友 · Japanese & Chinese flashcards</footer>
 
     </>
   );

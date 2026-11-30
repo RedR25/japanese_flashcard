@@ -86,7 +86,7 @@ export function Boards({ title, chapter, total }) {
       <h2 className="flex items-center gap-2 text-sm font-semibold"><Trophy size={16} className="text-seal" />Leaderboards</h2>
       <section>{head('Chapter', title)}<Leaderboard rows={chapter} modes empty="No scores yet. Set the first one." /></section>
       <section>{head('Total', 'every chapter’s best, added up')}<Leaderboard rows={total} empty="No scores yet." /></section>
-      <p className="text-xs leading-relaxed text-white/40">Your best per chapter counts, whatever pair you play. Moji members see your name and photo here.</p>
+      <p className="text-xs leading-relaxed text-white/40">Your best per chapter counts, whatever pair you play. Tomoling members see your name and photo here.</p>
     </div>
   );
 }

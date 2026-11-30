@@ -20,7 +20,7 @@ const matches = (c, t) => [c.glyph, ...(c.glyphAlt || ''), ...(c.examples || [])
   || [c.answer, ...(c.answerSub || '').split(/[·,]/)].some((w) => norm(w).startsWith(t));
 
 const Logo = () => (
-  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">文</span>
+  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
 );
 
 export const Emblem = ({ deck, className = '' }) => (
@@ -52,13 +52,13 @@ export function Shell({ here, account, known, lesson, children }) {
         {/* The top bar stays put while the page scrolls. A sticky grid item can't leave its own grid area, so on wide
             screens it spans both rows of its column, and row 1 is exactly its height (py-6 + the h-11 search box). */}
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-paper/80 px-4 py-4 backdrop-blur-md sm:px-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-auto lg:w-full lg:max-w-6xl lg:self-start lg:px-8 lg:py-6">
-          <a href="#/" aria-label="Moji dashboard" className="lg:hidden"><Logo /></a>
+          <a href="#/" aria-label="Tomoling dashboard" className="lg:hidden"><Logo /></a>
           <Search />
           {user && <div className="ml-auto shrink-0"><UserMenu account={account} /></div>}
         </header>
 
         <aside className="border-y border-white/[0.06] lg:sticky lg:top-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto lg:border-y-0 lg:border-r lg:bg-white/[0.015]">
-          <a href="#/" className="hidden items-center gap-2.5 px-6 pt-6 text-lg font-semibold tracking-tight lg:flex"><Logo />Moji</a>
+          <a href="#/" className="hidden items-center gap-2.5 px-6 pt-6 text-lg font-semibold tracking-tight lg:flex"><Logo />Tomoling</a>
           <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] lg:flex-col lg:py-5">
             {link('#/', 'home', 'Dashboard', <LayoutDashboard size={18} className="shrink-0" />)}
             {group('Decks')}

@@ -60,7 +60,7 @@ export default function Admin({ account }) {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Manage access</h1>
-      <p className="mt-1.5 text-sm text-muted">Only approved people get into Moji.</p>
+      <p className="mt-1.5 text-sm text-muted">Only approved people get into Tomoling.</p>
 
       <div className="mt-6 flex rounded-full border border-white/10 bg-white/[0.03] p-1">
         {TABS.map(([s, label]) => (

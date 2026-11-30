@@ -178,10 +178,10 @@ function Gate({ account, openAuth }) {
   const primary = 'rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-white/90';
   const secondary = 'rounded-full border border-white/15 px-6 py-3 text-sm font-semibold transition hover:bg-white/5';
   const [title, body, actions] = !user
-    ? ['Members only', 'Moji is invite-only. Sign in, or request access and the admin will let you in.',
+    ? ['Members only', 'Tomoling is invite-only. Sign in, or request access and the admin will let you in.',
       <><button onClick={() => openAuth('signin')} className={primary}>Sign in</button><button onClick={() => openAuth('signup')} className={secondary}>Request access</button></>]
     : user.status === 'denied'
-      ? ['Access not approved', `${user.email} wasn’t approved for Moji.`, <button onClick={account.signOut} className={secondary}>Sign out</button>]
+      ? ['Access not approved', `${user.email} wasn’t approved for Tomoling.`, <button onClick={account.signOut} className={secondary}>Sign out</button>]
       : ['Request pending', `You’ll get in as soon as the admin approves ${user.email}.`,
         <><button onClick={account.refresh} className={primary}>Check again</button><button onClick={account.signOut} className={secondary}>Sign out</button></>];
   return (

@@ -1,4 +1,4 @@
-// Moji on Cloudflare. Files in dist (the built app) are served straight from the assets (wrangler.jsonc) without running
+// Tomoling on Cloudflare. Files in dist (the built app) are served straight from the assets (wrangler.jsonc) without running
 // this; anything else lands here. /api/* goes on to the Railway API carrying the shared secret the API checks
 // (ORIGIN_SECRET), so nothing reaches it without passing Cloudflare's firewall, bot and rate-limit rules first.
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY' };

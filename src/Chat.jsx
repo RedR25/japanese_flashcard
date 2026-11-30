@@ -58,7 +58,7 @@ export default function Chat({ lesson }) {
         <section role="dialog" aria-label="Study helper" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           className="fixed bottom-24 right-4 z-40 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#141416] shadow-2xl sm:right-6">
           <header className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-4">
-            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">文</span>
+            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-[#ff9a5c] font-ja text-base font-bold text-white">友</span>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">Study helper</h2>
               <p className="truncate text-xs text-muted">Kana, radicals and readings</p>
