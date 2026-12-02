@@ -1,6 +1,6 @@
 // Tomoling's frontend on Cloudflare: the built app (dist) as static assets, and worker/index.js for /api/* (forwarded to
 // the Railway API). Deploy: npm run build && npx -y wrangler@4 deploy
-// Once tomoling.com is confirmed working, "workers_dev" turns off so the site is only reachable through the domain,
+// "workers_dev" is off so the site is only reachable through tomoling.com,
 // where the firewall, bot and rate-limit rules apply.
 {
   "name": "tomoling",
@@ -9,7 +9,7 @@
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./dist" },
   "vars": { "API_ORIGIN": "https://moji-api-production.up.railway.app" },
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true }
 }
