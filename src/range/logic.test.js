@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, buildQueue, cmPer360, discShades, fixTo, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
+  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, WORD_SIDES, buildQueue, cmPer360, discShades, fixTo, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
   pickOptions, placeTargets, usable,
 } from './logic.js';
 
@@ -24,6 +24,13 @@ test('fixTo keeps a working pair and repairs a broken one', () => {
   assert.equal(fixTo('ja', 'zh', 'pinyin'), 'ja', 'switching to N5 repairs 中文 → Pinyin');
   assert.equal(fixTo('zh', 'en', 'vi'), 'zh');
   for (const lang of ['zh', 'ja']) for (const s of SIDES) assert.ok(pairAllowed(lang, s.id, fixTo(lang, s.id, s.id)), `${lang} ${s.id}`);
+});
+
+test('fixTo only falls back to the given sides', () => {
+  assert.equal(fixTo('ja', 'kana', 'kana', ['kana', 'romaji']), 'romaji');
+  assert.equal(fixTo('zh', 'zh', 'zh', ['zh', 'hv', 'en']), 'hv');
+  assert.equal(fixTo('ja', 'romaji', 'romaji'), 'zh', 'default sides skip romaji/hv');
+  for (const id of WORD_SIDES) assert.ok(WORD_SIDES.includes(fixTo('zh', id, id)), id);
 });
 
 test('usable drops missing sides and give-aways', () => {

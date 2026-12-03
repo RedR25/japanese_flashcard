@@ -8,19 +8,23 @@ export const SIDES = [
   { id: 'kana', label: 'Kana', lang: 'ja' },
   { id: 'en', label: 'English' },
   { id: 'vi', label: 'Tiếng Việt' },
+  { id: 'romaji', label: 'Romaji', lang: 'ja' }, // flashcard decks only (kana, radicals)
+  { id: 'hv', label: 'Hán Việt', lang: 'zh' },
 ];
+// The sides the HSK 1 / N5 word lists have.
+export const WORD_SIDES = ['zh', 'pinyin', 'ja', 'kana', 'en', 'vi'];
 const LANG = Object.fromEntries(SIDES.map((s) => [s.id, s.lang]));
 const LABEL = Object.fromEntries(SIDES.map((s) => [s.id, s.label]));
 // How a side's text is set: a CJK font, and the lang attribute (the rest inherit the page's).
 export const FONT = { zh: 'font-zh', ja: 'font-ja', kana: 'font-ja' };
-export const LANG_ATTR = { zh: 'zh-Hans', ja: 'ja', kana: 'ja', vi: 'vi' };
+export const LANG_ATTR = { zh: 'zh-Hans', ja: 'ja', kana: 'ja', vi: 'vi', hv: 'vi' };
 export const pairName = (p) => (p === 'mix' ? 'Mix' : p.split('>').map((id) => LABEL[id] ?? id).join(' → '));
 
 // A pair has to practise the level's language: HSK needs 中文 or Pinyin on one side, N5 needs 日本語 or Kana.
 export const pairAllowed = (lang, from, to) => from !== to && (LANG[from] === lang || LANG[to] === lang);
 
 // Keep the shoot side if the pair still works (after a level or show change), else take the first side that does.
-export const fixTo = (lang, from, to) => (pairAllowed(lang, from, to) ? to : SIDES.find((s) => pairAllowed(lang, from, s.id)).id);
+export const fixTo = (lang, from, to, sides = WORD_SIDES) => (pairAllowed(lang, from, to) ? to : sides.find((id) => pairAllowed(lang, from, id)));
 
 // Words that work for a pair: both sides exist and the prompt doesn't already show the answer (学生 → 学生).
 export const usable = (words, from, to) => words.filter((w) => w[from] && w[to] && w[from] !== w[to]);

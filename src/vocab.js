@@ -1,4 +1,4 @@
-import { FONT, LANG_ATTR, SIDES, fixTo, hintFor, usable } from './range/logic.js';
+import { FONT, LANG_ATTR, WORD_SIDES, fixTo, hintFor, usable } from './range/logic.js';
 
 // Vocabulary, split by language: each language's word lists (the Word Range lists) studied as flip cards, one chapter
 // at a time, in the pair of sides you pick (中文 → English, English → 中文, 日本語 → Tiếng Việt…). A language's lists load
@@ -32,7 +32,7 @@ export const wordsIn = (vocab) => vocab.levels.reduce((n, v) => n + v.words, 0);
 // has it.
 export const vocabPrefs = (vocab, saved) => {
   const s = saved?.[vocab.id] ?? {};
-  const side = (id, fallback) => (SIDES.some((x) => x.id === id) ? id : fallback);
+  const side = (id, fallback) => (WORD_SIDES.includes(id) ? id : fallback);
   const from = side(s.from, vocab.pair[0]);
   return {
     level: vocab.levels.some((v) => v.id === s.level) ? s.level : vocab.levels[0].id,

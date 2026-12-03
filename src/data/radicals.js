@@ -63,5 +63,7 @@ const build = (byPinyin) => RAW.map(([glyph, alt, hv, pinyin, en, vi, ex], i) =>
   meanings: `${en}, ${vi}`.replace(/ \(.*?\)/g, '').split(', '), // Asteroid Shooter also takes these: "person", "người"
   examples: [...ex],
 }));
+// The same radicals as Word Range words, keyed by side id.
+export const RADICAL_WORDS = RAW.map(([zh, , hv, pinyin, en, vi]) => ({ zh, hv, pinyin, en, vi }));
 export const RADICALS = build(false);
 export const RADICALS_PINYIN = build(true);

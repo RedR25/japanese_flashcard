@@ -9,7 +9,7 @@ import Settings from './Settings';
 import Dashboard, { Emblem, Panel, Shell } from './Dashboard';
 import { browseLesson, studyLesson } from './lesson';
 import { VOCAB, vocabDeck, vocabPrefs, wordId } from './vocab';
-import { FONT, LANG_ATTR, SIDES, fixTo, pairAllowed } from './range/logic.js';
+import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
 import { useTheme } from './theme';
 
 const Range = lazy(() => import('./Range')); // its word lists (~100 KB) load only when the range is opened
@@ -251,7 +251,7 @@ function Vocab({ vocab, tab, known, updateKnown, setLesson }) {
           <div key={name} role="group" aria-label={name} className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <span className={LABEL}>{name}</span>
             <div className="flex flex-wrap gap-2">
-              {SIDES.map((x) => (
+              {SIDES.filter((x) => WORD_SIDES.includes(x.id)).map((x) => (
                 <button key={x.id} onClick={() => pick(x.id)} disabled={!ok(x.id)} aria-pressed={value === x.id} className={chip(value === x.id)}>
                   <span lang={LANG_ATTR[cjk(x.id)]} className={FONT[cjk(x.id)]}>{x.label}</span>
                 </button>
