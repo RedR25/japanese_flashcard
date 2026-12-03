@@ -74,7 +74,11 @@ const hint = (on) => {
 export function useAccount(known, replaceKnown) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
-  const [likelyMember] = useState(() => { try { return localStorage.getItem(MEMBER) !== null; } catch { return false; } });
+  // The hint, or else any known cards: the Gate keeps non-members out of study, so progress means a member. A browser
+  // that predates the hint still skips the landing flash. Same test as index.html's boot script; keep them in step.
+  const [likelyMember] = useState(() => {
+    try { return localStorage.getItem(MEMBER) !== null || (JSON.parse(localStorage.getItem('moji.known')) || []).length > 0; } catch { return false; }
+  });
   const [sync, setSync] = useState('idle'); // idle | saving | saved | error
   const [notice, setNotice] = useState(null);
   const synced = useRef(null);
