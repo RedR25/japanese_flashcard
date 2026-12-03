@@ -1,7 +1,9 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ArrowLeft, Heart, Pause, Rocket } from 'lucide-react';
 import { DECKS, READINGS, fontOf, getDeck, langAttr, withReading } from './decks';
-import { acceptFor, norm, pickTarget } from './asteroids-logic.js';
+import { acceptFor, norm, pickTarget, vocabCards } from './asteroids-logic.js';
+import { VOCAB } from './vocab.js';
+import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
 
 // Typing game: asteroids carry a prompt; type its match to shoot it before it reaches the ground.
 // forward: prompt = character, type the reading.  reverse: prompt = reading, type the character (needs an IME).
@@ -23,36 +25,74 @@ const store = {
 };
 const bestKey = (deckId, dir) => `moji.astro.best.${deckId}.${dir}`;
 
+// The N5 / HSK 1 word lists are decks too, picked by level id and played one chapter in one pair (the pair is the direction).
+const LEVELS = VOCAB.flatMap((v) => v.levels.map((l) => ({ ...l, native: v.native, pair: v.pair })));
+const levelOf = (id) => LEVELS.find((l) => l.id === id);
+const chip = (on) => `rounded-full border px-3.5 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-30 ${on ? 'border-seal bg-seal/10 text-ink' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
+const cjk = (side) => (side === 'zh' || side === 'ja' ? side : null); // only the 中文 and 日本語 labels are CJK text
+const IME = ['zh', 'ja', 'kana']; // type sides that need a Japanese / Chinese keyboard
+const vocabPick = (saved) => {
+  const level = levelOf(saved?.level) ?? LEVELS[0];
+  const side = (id, fallback) => (WORD_SIDES.includes(id) ? id : fallback);
+  const from = side(saved?.from, level.pair[0]);
+  return { level: level.id, chapter: Number.isInteger(saved?.chapter) && saved.chapter >= 0 ? saved.chapter : 0, from, to: fixTo(level.lang, from, side(saved?.to, level.pair[1])) };
+};
+// Each level's chapters load once, when it's first picked.
+const loads = new Map();
+const loadLevel = (level) => {
+  if (!loads.has(level.id)) loads.set(level.id, level.load().then((m) => m.default).catch(() => { loads.delete(level.id); return null; }));
+  return loads.get(level.id);
+};
+
 export default function Asteroids({ initialDeck, reading, setReading }) {
   const [setup, setSetup] = useState(() => {
     const saved = store.get('moji.astro.setup', {});
-    return { deck: initialDeck || (getDeck(saved.deck) ? saved.deck : 'hiragana'), dir: saved.dir === 'reverse' ? 'reverse' : 'forward' };
+    const vocab = vocabPick(saved.vocab);
+    return { deck: initialDeck || (getDeck(saved.deck) || levelOf(saved.deck) ? saved.deck : 'hiragana'), dir: saved.dir === 'reverse' ? 'reverse' : 'forward', vocab };
   });
+  const level = initialDeck ? null : levelOf(setup.deck);
+  const [loaded, setLoaded] = useState({}); // level id -> chapters, or null when it failed to load
+  useEffect(() => {
+    if (level && loaded[level.id] === undefined) loadLevel(level).then((chapters) => setLoaded((l) => ({ ...l, [level.id]: chapters })));
+  }, [level, loaded]);
+  const chapters = level ? loaded[level.id] : undefined;
+  const v = setup.vocab;
+  const ci = chapters ? Math.min(v.chapter, chapters.length - 1) : 0;
+  const vocabDeck = useMemo(() => {
+    if (!chapters) return null;
+    const cards = vocabCards(level, chapters[ci].words, v.from, v.to);
+    return { id: `${level.id}.${ci}.${v.from}>${v.to}`, lang: level.lang, title: `${level.title} · ${chapters[ci].title}`, href: `#/v/${level.lang}`, cards,
+      glyphFont: FONT[v.from] ?? '', glyphAttr: LANG_ATTR[v.from] ?? 'en', answerAttr: LANG_ATTR[v.to] ?? 'en' };
+  }, [level, chapters, ci, v.from, v.to]);
   const [phase, setPhase] = useState('setup'); // setup | play | over
   const [round, setRound] = useState(0);
   const [result, setResult] = useState(null);
-  const deck = withReading(getDeck(setup.deck), reading);
+  const deck = level ? vocabDeck : withReading(getDeck(setup.deck), reading);
+  const dir = level ? 'forward' : setup.dir;
+  const key = level ? `moji.astro.best.${level.id}.${ci}.${v.from}>${v.to}` : bestKey(setup.deck, dir);
 
   const start =() => { store.set('moji.astro.setup', setup); setRound((r) => r + 1); setPhase('play'); };
   const end = (r) => {
-    const best = store.get(bestKey(setup.deck, setup.dir), 0);
-    if (r.score > best) store.set(bestKey(setup.deck, setup.dir), r.score);
+    const best = store.get(key, 0);
+    if (r.score > best) store.set(key, r.score);
     setResult({ ...r, best: Math.max(best, r.score), newBest: r.score > best && r.score > 0 });
     setPhase('over');
   };
 
-  if (phase === 'play') return <Game key={round} deck={deck} dir={setup.dir} onEnd={end} onQuit={() => setPhase('setup')} />;
-  if (phase === 'over') return <Over result={result} deck={deck} dir={setup.dir} onAgain={start} onSetup={() => setPhase('setup')} />;
-  return <Setup setup={setup} setSetup={setSetup} reading={reading} setReading={setReading} onStart={start} />;
+  if (phase === 'play') return <Game key={round} deck={deck} dir={dir} onEnd={end} onQuit={() => setPhase('setup')} />;
+  if (phase === 'over') return <Over result={result} deck={deck} dir={dir} onAgain={start} onSetup={() => setPhase('setup')} />;
+  return <Setup setup={setup} setSetup={setSetup} reading={reading} setReading={setReading} onStart={start} level={level} chapters={chapters} ci={ci} cards={deck?.cards.length ?? 0} best={store.get(key, 0)} />;
 }
 
-function Setup({ setup, setSetup, reading, setReading, onStart }) {
-  const base = getDeck(setup.deck);
-  const deck = withReading(base, reading);
-  const sample = deck.cards[0];
-  const best = store.get(bestKey(setup.deck, setup.dir), 0);
+function Setup({ setup, setSetup, reading, setReading, onStart, level, chapters, ci, cards, best }) {
+  const base = level ? null : getDeck(setup.deck);
+  const deck = base && withReading(base, reading);
+  const sample = deck?.cards[0];
+  const v = setup.vocab;
+  const patch = (p) => setSetup((s) => ({ ...s, vocab: { ...s.vocab, ...p } }));
+  const reason = level && chapters && cards < 4 ? 'Needs at least 4 words that work for this pair.' : null;
   const opt = (active) => `rounded-2xl border p-4 text-left transition ${active ? 'border-seal bg-seal/10' : 'border-fg/10 bg-fg/[0.03] hover:border-fg/25'}`;
-  const glyph = <span className={fontOf(deck)} lang={langAttr(deck)}>{sample.glyph}</span>;
+  const glyph = deck && <span className={fontOf(deck)} lang={langAttr(deck)}>{sample.glyph}</span>;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -73,9 +113,52 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
             <span className="text-xs text-muted">{d.cards.length} cards</span>
           </button>
         ))}
+        {LEVELS.map((l) => (
+          <button key={l.id} onClick={() => setSetup((s) => ({ ...s, deck: l.id }))} aria-pressed={setup.deck === l.id} className={opt(setup.deck === l.id)}>
+            <span className={`${FONT[l.lang]} block text-2xl font-bold`} lang={LANG_ATTR[l.lang]}>{l.native}</span>
+            <span className="mt-1 block font-medium">{l.title}</span>
+            <span className="text-xs text-muted">{l.words} words</span>
+          </button>
+        ))}
       </div>
 
-      {base.pinyinCards && (
+      {level && (
+        <>
+          <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Chapter</h2>
+          {chapters === undefined && <p className="text-sm text-muted">Loading words…</p>}
+          {chapters === null && <p className="text-sm text-seal">Couldn’t load the {level.title} words. Reload to try again.</p>}
+          {chapters && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {chapters.map((c, i) => (
+                <button key={c.title} onClick={() => patch({ chapter: i })} aria-pressed={i === ci} className={`rounded-xl border px-3 py-2 text-left transition ${i === ci ? 'border-seal bg-seal/10' : 'border-fg/10 bg-fg/[0.02] hover:border-fg/25'}`}>
+                  <span className="block text-[11px] tabular-nums text-muted">Chapter {i + 1}</span>
+                  <span className="block truncate text-sm font-medium">{c.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Show → Type</h2>
+          <div className="rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
+            {[['Show', v.from, (id) => patch({ from: id, to: fixTo(level.lang, id, v.to) }), () => true],
+              ['Type', v.to, (id) => patch({ to: id }), (id) => pairAllowed(level.lang, v.from, id)]].map(([name, value, pick, ok]) => (
+              <div key={name} role="group" aria-label={name} className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center">
+                <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">{name}</span>
+                <div className="flex flex-wrap gap-2">
+                  {SIDES.filter((x) => WORD_SIDES.includes(x.id)).map((x) => (
+                    <button key={x.id} onClick={() => pick(x.id)} disabled={!ok(x.id)} aria-pressed={value === x.id} className={chip(value === x.id)}>
+                      <span lang={LANG_ATTR[cjk(x.id)]} className={FONT[cjk(x.id)]}>{x.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {IME.includes(v.to) && <p className="mt-2 text-xs text-muted/70">Typing {SIDES.find((x) => x.id === v.to).label} needs a {level.lang === 'ja' ? 'Japanese' : 'Chinese'} keyboard (IME).</p>}
+          </div>
+        </>
+      )}
+
+      {base?.pinyinCards && (
         <>
           <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Reading</h2>
           <div className="grid grid-cols-2 gap-3">
@@ -89,8 +172,8 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
         </>
       )}
 
-      <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Direction</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {base && <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Direction</h2>}
+      {base && <div className="grid gap-3 sm:grid-cols-2">
         <button onClick={() => setSetup((s) => ({ ...s, dir: 'forward' }))} aria-pressed={setup.dir === 'forward'} className={opt(setup.dir === 'forward')}>
           <span className="block text-xl font-semibold">{glyph} → {sample.answer}</span>
           <span className="mt-1 block text-sm text-muted">See the character, type the {deck.lang === 'ja' ? 'romaji' : `${reading === 'pinyin' ? 'pinyin' : 'Hán Việt name'} or meaning`}.</span>
@@ -99,11 +182,12 @@ function Setup({ setup, setSetup, reading, setReading, onStart }) {
           <span className="block text-xl font-semibold">{sample.answer} → {glyph}</span>
           <span className="mt-1 block text-sm text-muted">See the reading, type the character. Needs a {deck.lang === 'ja' ? 'Japanese' : 'Chinese'} keyboard (IME).</span>
         </button>
-      </div>
+      </div>}
 
-      <button onClick={onStart} className="mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fg text-base font-semibold text-on-fg transition hover:bg-fg/90 active:scale-[.99]">
+      <button onClick={onStart} disabled={level && (!chapters || cards < 4)} className="mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fg text-base font-semibold text-on-fg transition hover:bg-fg/90 active:scale-[.99] disabled:pointer-events-none disabled:opacity-40">
         <Rocket size={18} />Launch
       </button>
+      {reason && <p className="mt-3 text-center text-xs text-muted">{reason}</p>}
       <p className="mt-4 text-center text-xs leading-relaxed text-muted">
         {best > 0 && <>Best here: <span className="font-semibold text-ink">{best}</span> · </>}
         Answers fire as you type · <Kbd>Enter</Kbd> when one answer starts another (n / na) · <Kbd>Esc</Kbd> pause
@@ -123,7 +207,8 @@ function Game({ deck, dir, onEnd, onQuit }) {
   const input = useRef(null);
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
-  const font = fontOf(deck);
+  const font = deck.glyphFont ?? fontOf(deck);
+  const glyphAttr = deck.glyphAttr ?? langAttr(deck);
 
   useEffect(() => {
     const spawn = (s, level) => {
@@ -228,7 +313,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
               <div className="relative grid h-16 w-16 place-items-center sm:h-20 sm:w-20">
                 <div className={`rock absolute inset-0 ${targeted ? 'rock-target' : ''}`} style={{ borderRadius: r.shape, transform: `rotate(${r.spin * s.time}deg)` }} />
                 <span className={`relative font-bold text-white drop-shadow ${dir === 'forward' ? `${font} text-3xl sm:text-4xl` : 'text-base sm:text-lg'}`}
-                  lang={dir === 'forward' ? langAttr(deck) : undefined}>{r.prompt}</span>
+                  lang={dir === 'forward' ? glyphAttr : undefined}>{r.prompt}</span>
               </div>
             </div>
           );
@@ -238,7 +323,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
           <div key={f.id} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${f.x}%`, top: `${f.y * 100}%` }}>
             {f.kind === 'hit' && <span className="boom absolute left-1/2 top-1/2 h-20 w-20 rounded-full border-2 border-[#ffb547]" />}
             <span className={`rise block whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-semibold ${f.kind === 'hit' ? 'text-[#ffb547]' : 'bg-seal text-white'}`}>
-              {f.kind === 'hit' ? `+${f.pts}` : <><span className={font} lang={langAttr(deck)}>{f.card.glyph}</span> = {f.card.answer}</>}
+              {f.kind === 'hit' ? `+${f.pts}` : <><span className={font} lang={glyphAttr}>{f.card.glyph}</span> = {f.card.answer}</>}
             </span>
           </div>
         ))}
@@ -255,7 +340,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
       </div>
 
       <div className="border-t border-fg/5 p-3 sm:p-4">
-        <input key={miss} ref={input} autoFocus value={text} placeholder={dir === 'forward' ? 'Type the reading…' : 'Type the character…'}
+        <input key={miss} ref={input} autoFocus value={text} placeholder={deck.answerAttr ? 'Type the answer…' : dir === 'forward' ? 'Type the reading…' : 'Type the character…'}
           onChange={(e) => { setText(e.target.value); if (!e.nativeEvent.isComposing) fire(e.target.value, false); }}
           onCompositionEnd={(e) => fire(e.currentTarget.value, false)}
           onKeyDown={(e) => {
@@ -263,7 +348,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
             if (e.key === 'Enter') { e.preventDefault(); fire(text, true); }
             if (e.key === 'Escape') togglePause();
           }}
-          lang={dir === 'reverse' ? langAttr(deck) : 'en'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
+          lang={deck.answerAttr ?? (dir === 'reverse' ? langAttr(deck) : 'en')} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
           aria-label="Answer"
           className={`mx-auto block h-12 w-full max-w-md rounded-full border bg-fg/[0.04] px-5 text-center text-lg outline-none transition placeholder:text-muted/60 focus:bg-fg/[0.07] ${miss ? 'animate-shake' : ''} ${dead ? 'border-seal/60 text-seal' : 'border-fg/10 focus:border-fg/25'}`} />
       </div>
@@ -272,12 +357,13 @@ function Game({ deck, dir, onEnd, onQuit }) {
 }
 
 function Over({ result, deck, dir, onAgain, onSetup }) {
-  const font = fontOf(deck);
+  const font = deck.glyphFont ?? fontOf(deck);
+  const glyphAttr = deck.glyphAttr ?? langAttr(deck);
   return (
     <div className="mx-auto max-w-xl py-6 text-center">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-seal">Game over</p>
       <div className="mt-3 text-7xl font-semibold tabular-nums tracking-tight">{result.score}</div>
-      <p className="mt-2 text-sm text-muted">{result.newBest ? 'New best!' : `Best: ${result.best}`} · {deck.title} · {dir === 'forward' ? 'character → reading' : 'reading → character'}</p>
+      <p className="mt-2 text-sm text-muted">{result.newBest ? 'New best!' : `Best: ${result.best}`} · {deck.title}{!deck.answerAttr && ` · ${dir === 'forward' ? 'character → reading' : 'reading → character'}`}</p>
 
       <div className="mt-8 grid grid-cols-3 gap-3">
         {[['Destroyed', result.kills], ['Level', result.level], ['Best combo', result.bestCombo]].map(([k, v]) => (
@@ -294,7 +380,7 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
           <div className="flex flex-wrap gap-2">
             {result.missed.map((c) => (
               <span key={c.id} className="rounded-xl border border-fg/10 bg-fg/[0.03] px-3 py-2">
-                <span className={`${font} mr-2 text-xl font-bold`} lang={langAttr(deck)}>{c.glyph}</span><span className="text-sm text-muted">{c.answer}</span>
+                <span className={`${font} mr-2 text-xl font-bold`} lang={glyphAttr}>{c.glyph}</span><span className="text-sm text-muted">{c.answer}</span>
               </span>
             ))}
           </div>
@@ -304,7 +390,7 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         <button onClick={onAgain} className="rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg hover:bg-fg/90">Play again</button>
         <button onClick={onSetup} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold hover:bg-fg/5">Change setup</button>
-        <a href={`#/d/${deck.id}`} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold hover:bg-fg/5">Study {deck.title}</a>
+        <a href={deck.href ?? `#/d/${deck.id}`} className="rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold hover:bg-fg/5">Study {deck.title}</a>
       </div>
     </div>
   );

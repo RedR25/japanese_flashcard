@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDeck, withReading } from './decks.js';
-import { acceptFor, norm, pickTarget } from './asteroids-logic.js';
+import { acceptFor, answersOf, norm, pickTarget, vocabCards } from './asteroids-logic.js';
+import { wordId } from './vocab.js';
 
 const card = (deck, glyph) => deck.cards.find((c) => c.glyph === glyph);
 const hira = getDeck('hiragana');
@@ -49,4 +50,21 @@ test('targeting waits on ambiguous prefixes and shoots the lowest', () => {
   assert.equal(pickTarget([high, low], 'A', false), low);
   assert.equal(pickTarget([high], 'x', true), null);
   assert.equal(pickTarget([high], '  ', true), null);
+});
+
+test('answersOf splits alternatives, drops parentheses and a leading "to "', () => {
+  assert.ok(answersOf('please (go ahead)').includes('please'));
+  assert.ok(!answersOf('please (go ahead)').includes('goahead'));
+  const verb = answersOf('to finish work');
+  assert.ok(verb.includes('tofinishwork') && verb.includes('finishwork'));
+  assert.deepEqual(answersOf('cloth, towel'), ['cloth', 'towel']);
+});
+
+test('vocabCards drops words missing a side and keeps the shared word ids', () => {
+  const level = { id: 'n5', lang: 'ja' };
+  const words = [{ ja: '布', kana: 'ぬの', en: 'cloth, towel' }, { ja: '犬', kana: 'いぬ', en: null }];
+  const cards = vocabCards(level, words, 'ja', 'en');
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].id, wordId(level, words[0]));
+  assert.deepEqual(cards[0].meanings, ['cloth', 'towel']);
 });

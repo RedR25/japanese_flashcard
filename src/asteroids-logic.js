@@ -1,4 +1,6 @@
 // Pure answer-matching rules for the Asteroid Shooter game (no React, so plain Node can test it).
+import { usable } from './range/logic.js';
+import { wordId } from './vocab.js';
 
 // Accept common alternate romanisations.
 const ALIAS = { shi: ['si'], chi: ['ti'], tsu: ['tu'], fu: ['hu'], ji: ['zi'], di: ['ji', 'dji'], du: ['zu', 'dzu'], wo: ['o'], n: ['nn'] };
@@ -27,3 +29,13 @@ export const pickTarget = (rocks, typed, force) => {
   if (!force && rocks.some((r) => !hits.includes(r) && r.accept.some((a) => a.startsWith(t)))) return null;
   return hits.reduce((a, b) => (b.y > a.y ? b : a));
 };
+
+// Vocab answers list alternatives ("cloth, towel", "to finish work", "please (go ahead)"): each one counts, minus
+// parentheses, and English verbs also without the "to ".
+export const answersOf = (text) => {
+  const alts = text.replace(/\([^)]*\)/g, '').split(/[,;/]/).map((a) => a.trim()).flatMap((a) => (a.startsWith('to ') ? [a, a.slice(3)] : [a]));
+  return [...new Set(alts.map(norm).filter(Boolean))];
+};
+
+// A vocab chapter in one pair as game cards; words missing a side are left out.
+export const vocabCards = (level, words, from, to) => usable(words, from, to).map((w) => ({ id: wordId(level, w), glyph: w[from], answer: w[to], meanings: answersOf(w[to]) }));
