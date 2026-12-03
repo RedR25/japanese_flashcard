@@ -47,11 +47,19 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://tomoling.com/#organization",
+        "name": "Tomoling",
+        "url": "https://tomoling.com/",
+        "logo": "https://tomoling.com/logo.png"
+      },
+      {
         "@type": "WebSite",
         "@id": "https://tomoling.com/#website",
         "name": "Tomoling",
         "url": "https://tomoling.com/",
-        "inLanguage": "en"
+        "inLanguage": "en",
+        "publisher": { "@id": "https://tomoling.com/#organization" }
       },
       {
         "@type": "WebApplication",
@@ -75,7 +83,8 @@
           "Word Range: a 3D aim-training game with words",
           "Google sign-in with progress synced across devices; access is approved by an admin"
         ],
-        "isPartOf": { "@id": "https://tomoling.com/#website" }
+        "isPartOf": { "@id": "https://tomoling.com/#website" },
+        "publisher": { "@id": "https://tomoling.com/#organization" }
       }
     ]
   }
