@@ -1,5 +1,6 @@
-import { ArrowRight, Cloud, Layers, MousePointer2, Repeat } from 'lucide-react';
+import { ArrowRight, Cloud, Crosshair, Layers, MousePointer2, Repeat } from 'lucide-react';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
+import { VOCAB, learnedIn as wordsLearned, wordsIn } from './vocab';
 import { UserMenu } from './account';
 
 // Fan layout, left → right; `lift` drops the outer cards (% of card height). Colors and glyphs live on the decks.
@@ -12,9 +13,13 @@ const LOOK = {
 const FAN = Object.keys(LOOK).map((id) => DECKS.find((d) => d.id === id));
 const learnedIn = (deck, known) => deck.cards.filter((c) => known.has(c.id)).length;
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+// The static reference pages written at build (seo/pages.js): real links, so crawlers find them from the home page.
+const LEARN = [['/learn/hiragana/', 'Hiragana chart'], ['/learn/katakana/', 'Katakana chart'], ['/learn/chinese-radicals/', 'Chinese radicals'],
+  ['/learn/jlpt-n5-vocabulary/', 'JLPT N5 vocabulary'], ['/learn/hsk-1-vocabulary/', 'HSK 1 vocabulary'], ['/learn/', 'All charts and word lists']];
 
 export default function Landing({ known, account, openAuth: setAuth }) {
   const total = new Set(DECKS.flatMap((d) => d.cards.map((c) => c.id))).size;
+  const words = VOCAB.reduce((n, v) => n + wordsIn(v), 0);
 
   return (
     <>
@@ -35,6 +40,7 @@ export default function Landing({ known, account, openAuth: setAuth }) {
               <button key={id} onClick={() => scrollTo(id)} className="rounded-full px-4 py-1.5 text-muted transition hover:text-ink">{label}</button>
             ))}
             <a href="#/play" className="rounded-full px-4 py-1.5 text-muted transition hover:text-ink">Asteroids</a>
+            <a href="#/range" className="rounded-full px-4 py-1.5 text-muted transition hover:text-ink">Word Range</a>
           </nav>
           <div className="flex items-center gap-2 justify-self-end">
             {account.user ? <UserMenu account={account} /> : account.enabled && (
@@ -56,7 +62,8 @@ export default function Landing({ known, account, openAuth: setAuth }) {
             <span className="font-display font-normal italic tracking-normal text-seal">Actually</span> learn your kana
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-balance text-base text-muted sm:text-lg">
-            Hiragana, katakana and 50 common Chinese radicals. Get one wrong and it comes back a few cards later.
+            Hiragana, katakana, 50 common Chinese radicals, and JLPT N5 and HSK 1 vocabulary. Get one wrong and it comes back a few cards later,
+            then practise it in Asteroid Shooter and Word Range.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a href="#/d/hiragana" className="inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">
@@ -76,7 +83,7 @@ export default function Landing({ known, account, openAuth: setAuth }) {
       </div>
 
       <section id="decks" className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-8 pt-20 sm:px-6">
-        <SectionTitle kicker="Decks" title="Pick a script" sub={`${total} unique cards. Progress is shared, so kana you learn in Kana mix count everywhere.`} />
+        <SectionTitle kicker="Decks" title="Pick a deck" sub={`${total} unique cards and ${words} words. Progress is shared, so kana you learn in Kana mix count everywhere.`} />
         {LANGS.map((lang) => (
           <div key={lang.id} className="mt-10">
             <h3 className="mb-4 flex items-baseline gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
@@ -84,28 +91,38 @@ export default function Landing({ known, account, openAuth: setAuth }) {
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {DECKS.filter((d) => d.lang === lang.id).map((d) => <DeckRow key={d.id} deck={d} learned={learnedIn(d, known)} />)}
+              {VOCAB.filter((v) => v.lang === lang.id).map((v) => (
+                <DeckRow key={v.id} deck={v} href={`#/v/${v.id}`} title={`${v.levels.map((l) => l.title).join(' & ')} vocabulary`} glyph={v.emblem}
+                  blurb={`${wordsIn(v)} words, a chapter at a time`} learned={wordsLearned(v, known)} total={wordsIn(v)} />
+              ))}
             </div>
           </div>
         ))}
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
-        <a href="#/play" className="group flex flex-col gap-8 overflow-hidden rounded-[28px] border border-fg/10 bg-gradient-to-br from-[#5b7cff]/20 via-transparent to-[#a77bff]/10 p-8 transition hover:border-fg/20 sm:flex-row sm:items-center sm:p-10">
-          <div className="flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ea2ff] [[data-mode=light]_&]:text-[#4a5fd6]">New game</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Asteroid Shooter</h2>
-            <p className="mt-2 max-w-md text-muted">Characters rain down as asteroids. Type the reading, or the character itself, to blast them before they land.</p>
-            <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-on-fg">Play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
-          </div>
-          <div aria-hidden className="relative h-40 sm:w-72">
-            {[['か', 'left-[8%] top-[10%] h-16 w-16', 'animate-float'], ['人', 'left-[52%] top-0 h-20 w-20', 'animate-float [animation-delay:-2s]'], ['ア', 'left-[30%] top-[58%] h-14 w-14', 'animate-float [animation-delay:-4s]']].map(([c, pos, anim]) => (
-              <span key={c} className={`absolute grid place-items-center ${pos} ${anim}`}>
-                <span className="rock absolute inset-0 rounded-[46%_54%_52%_48%/55%_45%_55%_45%]" />
-                <span className="relative font-ja text-2xl font-bold">{c}</span>
+      <section className="mx-auto grid max-w-6xl gap-4 px-4 pt-12 sm:px-6">
+        <Game href="#/play" kicker="Typing game" title="Asteroid Shooter" tint="from-[#5b7cff]/20 to-[#a77bff]/10" accent="text-[#8ea2ff] [[data-mode=light]_&]:text-[#4a5fd6]"
+          art={[['か', 'left-[8%] top-[10%] h-16 w-16', 'animate-float'], ['人', 'left-[52%] top-0 h-20 w-20', 'animate-float [animation-delay:-2s]'], ['ア', 'left-[30%] top-[58%] h-14 w-14', 'animate-float [animation-delay:-4s]']].map(([c, pos, anim]) => (
+            <span key={c} className={`absolute grid place-items-center ${pos} ${anim}`}>
+              <span className="rock absolute inset-0 rounded-[46%_54%_52%_48%/55%_45%_55%_45%]" />
+              <span className="relative font-ja text-2xl font-bold">{c}</span>
+            </span>
+          ))}>
+          Characters and words rain down as asteroids. Type the reading, or the character itself, to blast them before they land.
+        </Game>
+        <Game href="#/range" kicker="Aim game" title="Word Range" tint="from-[#2bd4a4]/20 to-[#22d3ee]/10" accent="text-[#5ee0bd] [[data-mode=light]_&]:text-[#0f8f6e]"
+          art={<>
+            {/* the range's gridded wall, word discs and crosshair (Range.jsx) */}
+            <span className="absolute inset-0 rounded-2xl bg-[#0d0f16] bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[length:16px_16px]" />
+            {[['ねこ', 'font-ja', 'left-[10%] top-[16%] h-16 w-16', 'animate-float'], ['水', 'font-zh', 'left-[56%] top-[8%] h-20 w-20', 'animate-float [animation-delay:-2s]'], ['cat', '', 'left-[36%] top-[56%] h-14 w-14', 'animate-float [animation-delay:-4s]']].map(([w, font, pos, anim]) => (
+              <span key={w} className={`absolute grid place-items-center rounded-full bg-[radial-gradient(circle_at_36%_30%,#ff9aa9,#c7334d_72%)] text-white shadow-lg ${font} ${pos} ${anim}`}>
+                <span className="text-lg font-bold">{w}</span>
               </span>
             ))}
-          </div>
-        </a>
+            <Crosshair size={28} strokeWidth={1.5} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[#34d399]" />
+          </>}>
+          A 3D aim trainer with words. In one-minute rounds, shoot the disc with the matching word before it shrinks away.
+        </Game>
       </section>
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-6 px-4 py-20 sm:px-6">
@@ -124,7 +141,12 @@ export default function Landing({ known, account, openAuth: setAuth }) {
         )}
       </section>
 
-      <footer className="border-t border-fg/5 py-8 text-center text-xs text-muted">Tomoling · 友 · Japanese & Chinese flashcards</footer>
+      <footer className="border-t border-fg/5 px-4 py-8 text-center text-xs text-muted">
+        <nav aria-label="Charts and word lists" className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-2">
+          {LEARN.map(([href, label]) => <a key={href} href={href} className="transition hover:text-ink">{label}</a>)}
+        </nav>
+        <p className="mt-4">Tomoling · 友 · Japanese & Chinese flashcards</p>
+      </footer>
 
     </>
   );
@@ -158,24 +180,39 @@ function FanCard({ deck, learned }) {
   );
 }
 
-function DeckRow({ deck, learned }) {
-  const pct = Math.round((learned / deck.cards.length) * 100);
+// A deck, or (with the overrides) a language's vocabulary.
+function DeckRow({ deck, learned, href = `#/d/${deck.id}`, title = deck.title, glyph = deck.native.slice(0, 2), blurb = deck.blurb, total = deck.cards.length }) {
+  const pct = Math.round((learned / total) * 100);
   return (
-    <a href={`#/d/${deck.id}`} className="group flex items-center gap-4 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4 transition hover:border-fg/20 hover:bg-fg/[0.06]">
+    <a href={href} className="group flex items-center gap-4 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4 transition hover:border-fg/20 hover:bg-fg/[0.06]">
       <span className={`${fontOf(deck)} grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-2xl font-bold text-white`} style={{ background: gradient(deck) }} lang={langAttr(deck)}>
-        {deck.native.slice(0, 2)}
+        {glyph}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
-          <span className="font-semibold">{deck.title}</span>
+          <span className="font-semibold">{title}</span>
           <ArrowRight size={16} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" />
         </span>
-        <span className="block truncate text-sm text-muted">{deck.blurb}</span>
+        <span className="block truncate text-sm text-muted">{blurb}</span>
         <span className="mt-2 flex items-center gap-2 text-xs tabular-nums text-muted">
           <span className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10"><span className="block h-full rounded-full bg-jade transition-[width] duration-500" style={{ width: `${pct}%` }} /></span>
-          {learned}/{deck.cards.length}
+          {learned}/{total}
         </span>
       </span>
+    </a>
+  );
+}
+
+function Game({ href, kicker, title, tint, accent, art, children }) {
+  return (
+    <a href={href} className={`group flex flex-col gap-8 overflow-hidden rounded-[28px] border border-fg/10 bg-gradient-to-br via-transparent p-8 transition hover:border-fg/20 sm:flex-row sm:items-center sm:p-10 ${tint}`}>
+      <div className="flex-1">
+        <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${accent}`}>{kicker}</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+        <p className="mt-2 max-w-md text-muted">{children}</p>
+        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-on-fg">Play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
+      </div>
+      <div aria-hidden className="relative h-40 sm:w-72">{art}</div>
     </a>
   );
 }

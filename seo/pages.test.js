@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECKS } from '../src/decks.js';
@@ -30,4 +31,10 @@ test('titles fit 60 characters, descriptions 160, and every page has an FAQ', ()
     assert.ok(p.description.length <= 160, p.description);
   }
   for (const p of PAGES) assert.ok(p.faq.length >= 3 && p.faq.length <= 4, p.slug);
+});
+
+test('the landing page footer links to every learn page', () => {
+  const landing = readFileSync(new URL('../src/Landing.jsx', import.meta.url), 'utf8');
+  const links = [...landing.matchAll(/'(\/learn\/[^']*)'/g)].map((m) => m[1]);
+  assert.deepEqual(links.toSorted(), [INDEX.path, ...PAGES.map((p) => p.path)].toSorted());
 });
