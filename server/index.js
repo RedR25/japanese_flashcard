@@ -293,8 +293,10 @@ app.put('/api/companion', auth, async (req, res) => {
     || (affection !== undefined && !(Number.isInteger(affection) && affection >= 0 && affection <= 1000))
     || (mature !== undefined && typeof mature !== 'boolean')) return res.status(400).json({ error: 'bad request' });
   if (mature === true && !req.user.nsfw) return res.status(403).json({ error: 'forbidden' });
+  // The grant is checked again inside the update, so an opt-in racing an admin's revoke can't land after it.
   const { rows: [u] } = await db.query(
-    `update users set affection = coalesce($2::int, affection), mature = coalesce($3::boolean, mature) where id = $1
+    `update users set affection = coalesce($2::int, affection),
+       mature = case $3::boolean when true then companion and nsfw when false then false else mature end where id = $1
      returning email, name, picture, status, companion, nsfw, mature, affection`, [req.user.id, affection ?? null, mature ?? null]);
   res.json({ user: publicUser(u) });
 });
