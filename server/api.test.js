@@ -210,6 +210,8 @@ test('PUT /api/companion: affection and the mature opt-in', async () => {
     await db.query('update users set nsfw = true where id = $1', [user.id]);
     const opted = await (await put(user.cookie, { mature: true })).json();
     assert.deepEqual(flags(opted.user), { companion: true, nsfw: true, mature: true, affection: 350 }, 'affection kept when not sent');
+    const lower = await (await put(user.cookie, { affection: 100 })).json();
+    assert.equal(lower.user.affection, 350, 'a lower value (a stale tab or device) never lowers it');
     assert.equal((await put(user.cookie, { affection: 1000 })).status, 200, 'top of the range');
   } finally {
     await db.query('delete from users where id = any($1)', [[user.id, pending.id]]);

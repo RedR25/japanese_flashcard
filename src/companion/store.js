@@ -6,7 +6,8 @@ import { addAffection, react, tierOf } from './logic.js';
 const SHOW = 'moji.companion.show'; // "Show Makoto", a per-device choice
 const readShow = () => { try { return JSON.parse(localStorage.getItem(SHOW)) ?? true; } catch { return true; } };
 
-let state = { enabled: false, pose: 'idle', line: null, special: null, mature: false, affection: 0, streak: 0, missRun: 0, show: readShow() };
+// persona: the server speaks as Makoto (and tags replies) for every companion account, even with her hidden here.
+let state = { enabled: false, persona: false, pose: 'idle', line: null, special: null, mature: false, affection: 0, streak: 0, missRun: 0, show: readShow() };
 let showing = 0; // priority of the reaction on screen; back to 0 once it times out
 let timer;
 let owner; // the account whose affection is held here
@@ -29,9 +30,9 @@ export const setShow = (show) => {
 
 // On every account or setting change. The server's affection is taken for a new account, or when it's higher, so a
 // stale account value can't wipe gains made here that are still waiting to sync.
-export function configure({ enabled, mature, affection, owner: who }) {
+export function configure({ enabled, persona, mature, affection, owner: who }) {
   const a = Number.isFinite(affection) ? affection : 0;
-  const patch = { enabled, mature, affection: who !== owner || a > state.affection ? a : state.affection };
+  const patch = { enabled, persona: !!persona, mature, affection: who !== owner || a > state.affection ? a : state.affection };
   owner = who;
   if (!enabled) { clearTimeout(timer); showing = 0; Object.assign(patch, { pose: 'idle', line: null, special: null }); }
   else if (!mature) patch.special = null; // a mature reward doesn't outlive the opt-out

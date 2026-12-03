@@ -283,7 +283,8 @@ app.get('/api/companion/assets/:name', auth, async (req, res) => {
   res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=3600', Vary: 'Cookie' }).send(a.data);
 });
 
-// Affection is earned in the browser and synced here; mature is the user's own opt-in, allowed only once the admin granted it.
+// Affection is earned in the browser and synced here; it only grows, so a stale tab or device sending a lower value can't
+// undo gains. Mature is the user's own opt-in, allowed only once the admin granted it.
 app.put('/api/companion', auth, async (req, res) => {
   if (!approved(req.user)) return res.status(403).json({ error: 'not_approved' });
   if (!req.user.companion) return res.status(403).json({ error: 'forbidden' });
@@ -296,7 +297,7 @@ app.put('/api/companion', auth, async (req, res) => {
   if (mature === true && !req.user.nsfw) return res.status(403).json({ error: 'forbidden' });
   // The grant is checked again inside the update, so an opt-in racing an admin's revoke can't land after it.
   const { rows: [u] } = await db.query(
-    `update users set affection = coalesce($2::int, affection),
+    `update users set affection = greatest(affection, coalesce($2::int, affection)),
        mature = case $3::boolean when true then companion and nsfw when false then false else mature end where id = $1
      returning email, name, picture, status, companion, nsfw, mature, affection`, [req.user.id, affection ?? null, mature ?? null]);
   res.json({ user: publicUser(u) });

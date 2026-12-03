@@ -13,6 +13,9 @@ const ERRORS = {
   503: 'The study helper isn’t switched on yet.',
 };
 
+// Makoto's replies lead with a [pose] tag (the server's persona); a reply that is only a tag shows as sent.
+const strip = (reply) => { const { text } = parseTag(reply, []); return text.trim() ? text : reply; };
+
 const Bubble = ({ mine, children }) => (
   <div className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 leading-relaxed ${mine ? 'ml-auto rounded-br-md bg-fg text-on-fg' : 'rounded-bl-md bg-fg/[0.06]'}`}>
     {children}
@@ -28,8 +31,11 @@ export default function Chat({ lesson }) {
   const [share, setShare] = useState(true); // let the helper see the open lesson
   const list = useRef(null);
   const input = useRef(null);
-  const { enabled: makoto, affection, mature } = useCompanion(); // with the companion on, she is the helper
-  const tier = tierOf(affection);
+  // Selectors, so a pose change doesn't re-render the chat. makoto: she's shown and is the helper; persona: replies carry her tags.
+  const makoto = useCompanion((s) => s.enabled);
+  const persona = useCompanion((s) => s.persona);
+  const mature = useCompanion((s) => s.mature);
+  const tier = useCompanion((s) => tierOf(s.affection));
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs, busy, open]);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
@@ -49,11 +55,9 @@ export default function Chat({ lesson }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.reply) throw Object.assign(new Error('chat failed'), { status: res.status });
-      // Her replies lead with a [pose] tag (the server's persona): strip it and let her strike that pose.
-      const { tag, text } = makoto ? parseTag(data.reply, allowedTags({ tier, mature })) : { text: data.reply };
-      const reply = text.trim() ? text : data.reply; // a bare tag would leave an empty turn the server rejects next time
-      setMsgs([...next, { role: 'assistant', content: reply }]);
-      emit('chat-reply', { tag, length: reply.length });
+      // Kept raw, tag and all, so the model keeps seeing (and keeps writing) its own [pose] tags; stripped when shown.
+      setMsgs([...next, { role: 'assistant', content: data.reply }]);
+      emit('chat-reply', { tag: parseTag(data.reply, allowedTags({ tier, mature })).tag, length: strip(data.reply).length });
     } catch (err) {
       setMsgs(msgs); setText(q); // put the question back so Enter retries it
       setError(ERRORS[err.status] || 'Couldn’t get an answer. Try again.');
@@ -83,7 +87,7 @@ export default function Chat({ lesson }) {
 
           <div ref={list} className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 text-sm [scrollbar-width:thin]">
             <Bubble>{HELLO}</Bubble>
-            {msgs.map((m, i) => <Bubble key={i} mine={m.role === 'user'}>{m.content}</Bubble>)}
+            {msgs.map((m, i) => <Bubble key={i} mine={m.role === 'user'}>{persona && m.role === 'assistant' ? strip(m.content) : m.content}</Bubble>)}
             {busy && (
               <Bubble>
                 <span className="flex h-5 items-center gap-1" aria-label="Thinking">

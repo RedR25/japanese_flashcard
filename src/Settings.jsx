@@ -87,7 +87,7 @@ export default function Settings({ theme, setTheme, account }) {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-      <p className="mt-1.5 text-sm text-muted">Saved on this device.</p>
+      <p className="mt-1.5 text-sm text-muted">Appearance is saved on this device.</p>
 
       <section className="mt-6 grid gap-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
         <h2 className="text-sm font-semibold">Appearance</h2>
