@@ -37,5 +37,12 @@ export const answersOf = (text) => {
   return [...new Set(alts.map(norm).filter(Boolean))];
 };
 
+// How big a rock's prompt is set, 0 (a glyph) to 3 (a phrase), from its visual width: 1em per CJK character, ~0.6em per
+// Latin one (the same counting as fit() in App.jsx).
+export const promptSize = (text) => {
+  const ems = [...text].reduce((n, ch) => n + (ch >= '⺀' ? 1 : 0.6), 0);
+  return ems <= 1.2 ? 0 : ems <= 3 ? 1 : ems <= 5 ? 2 : 3;
+};
+
 // A vocab chapter in one pair as game cards; words missing a side are left out.
 export const vocabCards = (level, words, from, to) => usable(words, from, to).map((w) => ({ id: wordId(level, w), glyph: w[from], answer: w[to], meanings: answersOf(w[to]) }));

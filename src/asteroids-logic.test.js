@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDeck, withReading } from './decks.js';
-import { acceptFor, answersOf, norm, pickTarget, vocabCards } from './asteroids-logic.js';
+import { acceptFor, answersOf, norm, pickTarget, promptSize, vocabCards } from './asteroids-logic.js';
 import { wordId } from './vocab.js';
 
 const card = (deck, glyph) => deck.cards.find((c) => c.glyph === glyph);
@@ -58,6 +58,16 @@ test('answersOf splits alternatives, drops parentheses and a leading "to "', () 
   const verb = answersOf('to finish work');
   assert.ok(verb.includes('tofinishwork') && verb.includes('finishwork'));
   assert.deepEqual(answersOf('cloth, towel'), ['cloth', 'towel']);
+});
+
+test('promptSize steps down with the visual width of the prompt', () => {
+  assert.equal(promptSize('人'), 0);
+  assert.equal(promptSize('ab'), 0);
+  assert.equal(promptSize('食べる'), 1);
+  assert.equal(promptSize('cloth'), 1);
+  assert.equal(promptSize('towels'), 2);
+  assert.equal(promptSize('おはようございます'), 3);
+  assert.equal(promptSize('to finish work'), 3);
 });
 
 test('vocabCards drops words missing a side and keeps the shared word ids', () => {

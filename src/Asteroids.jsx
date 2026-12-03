@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ArrowLeft, Heart, Pause, Rocket } from 'lucide-react';
 import { DECKS, READINGS, fontOf, getDeck, langAttr, withReading } from './decks';
-import { acceptFor, norm, pickTarget, vocabCards } from './asteroids-logic.js';
+import { acceptFor, norm, pickTarget, promptSize, vocabCards } from './asteroids-logic.js';
 import { VOCAB } from './vocab.js';
 import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
 
@@ -30,12 +30,18 @@ const LEVELS = VOCAB.flatMap((v) => v.levels.map((l) => ({ ...l, native: v.nativ
 const levelOf = (id) => LEVELS.find((l) => l.id === id);
 const chip = (on) => `rounded-full border px-3.5 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-30 ${on ? 'border-seal bg-seal/10 text-ink' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
 const cjk = (side) => (side === 'zh' || side === 'ja' ? side : null); // only the 中文 and 日本語 labels are CJK text
+const SIZE = ['text-3xl sm:text-4xl', 'text-2xl sm:text-3xl', 'text-lg sm:text-xl', 'text-sm sm:text-base']; // prompt font by promptSize tier
+const PAD = [null, 'px-5', 'px-6', 'px-7'];
 const IME = ['zh', 'ja', 'kana']; // type sides that need a Japanese / Chinese keyboard
-const vocabPick = (saved) => {
-  const level = levelOf(saved?.level) ?? LEVELS[0];
-  const side = (id, fallback) => (WORD_SIDES.includes(id) ? id : fallback);
-  const from = side(saved?.from, level.pair[0]);
-  return { level: level.id, chapter: Number.isInteger(saved?.chapter) && saved.chapter >= 0 ? saved.chapter : 0, from, to: fixTo(level.lang, from, side(saved?.to, level.pair[1])) };
+const DEFAULT_PAIR = { n5: ['ja', 'en'], hsk1: ['zh', 'pinyin'] };
+// A level's saved chapter and pair, checked: another level's saved pair, an unknown side or a pair without the level's language fall back to its defaults.
+const vocabPick = (id, saved) => {
+  const level = levelOf(id) ?? LEVELS[0];
+  const mine = saved?.level === level.id ? saved : null;
+  const [df, dt] = DEFAULT_PAIR[level.id];
+  const side = (s, fallback) => (WORD_SIDES.includes(s) ? s : fallback);
+  const from = side(mine?.from, df);
+  return { level: level.id, chapter: Number.isInteger(mine?.chapter) && mine.chapter >= 0 ? mine.chapter : 0, from, to: fixTo(level.lang, from, side(mine?.to, dt)) };
 };
 // Each level's chapters load once, when it's first picked.
 const loads = new Map();
@@ -47,8 +53,7 @@ const loadLevel = (level) => {
 export default function Asteroids({ initialDeck, reading, setReading }) {
   const [setup, setSetup] = useState(() => {
     const saved = store.get('moji.astro.setup', {});
-    const vocab = vocabPick(saved.vocab);
-    return { deck: initialDeck || (getDeck(saved.deck) || levelOf(saved.deck) ? saved.deck : 'hiragana'), dir: saved.dir === 'reverse' ? 'reverse' : 'forward', vocab };
+    return { deck: initialDeck || (getDeck(saved.deck) || levelOf(saved.deck) ? saved.deck : 'hiragana'), dir: saved.dir === 'reverse' ? 'reverse' : 'forward', vocab: vocabPick(levelOf(saved.deck)?.id ?? saved.vocab?.level, saved.vocab) };
   });
   const level = initialDeck ? null : levelOf(setup.deck);
   const [loaded, setLoaded] = useState({}); // level id -> chapters, or null when it failed to load
@@ -114,7 +119,7 @@ function Setup({ setup, setSetup, reading, setReading, onStart, level, chapters,
           </button>
         ))}
         {LEVELS.map((l) => (
-          <button key={l.id} onClick={() => setSetup((s) => ({ ...s, deck: l.id }))} aria-pressed={setup.deck === l.id} className={opt(setup.deck === l.id)}>
+          <button key={l.id} onClick={() => setSetup((s) => (s.deck === l.id ? s : { ...s, deck: l.id, vocab: vocabPick(l.id) }))} aria-pressed={setup.deck === l.id} className={opt(setup.deck === l.id)}>
             <span className={`${FONT[l.lang]} block text-2xl font-bold`} lang={LANG_ATTR[l.lang]}>{l.native}</span>
             <span className="mt-1 block font-medium">{l.title}</span>
             <span className="text-xs text-muted">{l.words} words</span>
@@ -218,7 +223,8 @@ function Game({ deck, dir, onEnd, onQuit }) {
       const prompt = dir === 'forward' ? card.glyph : card.answer;
       if (s.rocks.some((r) => r.prompt === prompt)) return;
       const fall = Math.max(3.2, 10 - level * 0.7) * (0.85 + Math.random() * 0.3); // seconds to reach the ground
-      s.rocks.push({ id: ++s.id, card, prompt, accept: acceptFor(card, deck, dir), x: 8 + Math.random() * 84, y: -0.06, v: GROUND / fall, spin: (Math.random() - 0.5) * 50, shape: SHAPES[s.id % SHAPES.length] });
+      const size = deck.answerAttr ? promptSize(prompt) : 0; // vocab prompts can be long; the rock grows to hold them
+      s.rocks.push({ id: ++s.id, card, prompt, size, accept: acceptFor(card, deck, dir), x: 8 + Math.random() * 84, y: -0.06, v: GROUND / fall, spin: (Math.random() - 0.5) * 50, shape: SHAPES[s.id % SHAPES.length] });
     };
 
     let raf;
@@ -309,10 +315,10 @@ function Game({ deck, dir, onEnd, onQuit }) {
         {s.rocks.map((r) => {
           const targeted = typed && r.accept.some((a) => a.startsWith(typed));
           return (
-            <div key={r.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${r.x}%`, top: `${r.y * 100}%` }}>
-              <div className="relative grid h-16 w-16 place-items-center sm:h-20 sm:w-20">
-                <div className={`rock absolute inset-0 ${targeted ? 'rock-target' : ''}`} style={{ borderRadius: r.shape, transform: `rotate(${r.spin * s.time}deg)` }} />
-                <span className={`relative font-bold text-white drop-shadow ${dir === 'forward' ? `${font} text-3xl sm:text-4xl` : 'text-base sm:text-lg'}`}
+            <div key={r.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: r.size ? `clamp(5.5rem, ${r.x}%, calc(100% - 5.5rem))` : `${r.x}%`, top: `${r.y * 100}%` }}>
+              <div className={`relative grid min-h-16 min-w-16 place-items-center sm:min-h-20 sm:min-w-20 ${r.size ? `max-w-[11rem] py-3 ${PAD[r.size]}` : 'h-16 w-16 sm:h-20 sm:w-20'}`}>
+                <div className={`rock absolute inset-0 ${targeted ? 'rock-target' : ''}`} style={{ borderRadius: r.shape, transform: r.size ? undefined : `rotate(${r.spin * s.time}deg)` }} />
+                <span className={`relative text-center font-bold leading-tight text-white drop-shadow ${dir === 'forward' ? `${font} ${SIZE[r.size ?? 0]}` : 'text-base sm:text-lg'}`}
                   lang={dir === 'forward' ? glyphAttr : undefined}>{r.prompt}</span>
               </div>
             </div>
