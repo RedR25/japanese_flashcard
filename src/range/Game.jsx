@@ -19,7 +19,7 @@ const reveal = (w, { from, to }) => ({ text: w[from] || w.en, side: w[from] ? fr
 const loadFonts = (words) => {
   if (!document.fonts?.load) return Promise.resolve();
   const text = (sides) => words.flatMap((w) => sides.map((s) => w[s] || '')).join('') || 'a';
-  const sets = [['"Noto Serif SC"', text(['zh'])], ['"Noto Serif JP"', text(['ja', 'kana'])], ['Inter', text(['pinyin', 'en', 'vi'])]];
+  const sets = [['"Noto Serif SC"', text(['zh'])], ['"Noto Serif JP"', text(['ja', 'kana'])], ['Inter', text(['pinyin', 'en', 'vi', 'hv', 'romaji'])]];
   return Promise.all(sets.flatMap(([fam, t]) => [700, 500].map((wt) => document.fonts.load(`${wt} 64px ${fam}`, t)))).catch(() => {});
 };
 

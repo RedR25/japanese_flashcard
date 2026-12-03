@@ -119,7 +119,7 @@ export default function Range() {
             <button key={l.id} onClick={() => update({ level: l.id, from: sideOf(l, s.from), to: fixLevel(l, sideOf(l, s.from), s.to) })} aria-pressed={s.level === l.id} className={card(s.level === l.id)}>
               <span lang={l.lang === 'zh' ? 'zh-Hans' : 'ja'} className={`${l.font} block text-2xl font-bold`}>{l.native}</span>
               <span className="mt-1 block font-medium">{l.title}</span>
-              <span className="text-xs tabular-nums text-muted">{l.words} words · {l.chapters.length} chapters</span>
+              <span className="text-xs tabular-nums text-muted">{l.words} words · {l.chapters.length} chapter{l.chapters.length === 1 ? '' : 's'}</span>
             </button>
           ))}
         </div>
