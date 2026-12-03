@@ -67,7 +67,7 @@ export default function Asteroids({ initialDeck, reading, setReading }) {
     if (!chapters) return null;
     const cards = vocabCards(level, chapters[ci].words, v.from, v.to);
     return { id: `${level.id}.${ci}.${v.from}>${v.to}`, lang: level.lang, title: `${level.title} · ${chapters[ci].title}`, href: `#/v/${level.lang}`, cards,
-      glyphFont: FONT[v.from] ?? '', glyphAttr: LANG_ATTR[v.from] ?? 'en', answerAttr: LANG_ATTR[v.to] ?? 'en' };
+      vocab: true, glyphFont: FONT[v.from] ?? '', glyphAttr: LANG_ATTR[v.from] ?? 'en', answerAttr: LANG_ATTR[v.to] ?? 'en' };
   }, [level, chapters, ci, v.from, v.to]);
   const [phase, setPhase] = useState('setup'); // setup | play | over
   const [round, setRound] = useState(0);
@@ -223,7 +223,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
       const prompt = dir === 'forward' ? card.glyph : card.answer;
       if (s.rocks.some((r) => r.prompt === prompt)) return;
       const fall = Math.max(3.2, 10 - level * 0.7) * (0.85 + Math.random() * 0.3); // seconds to reach the ground
-      const size = deck.answerAttr ? promptSize(prompt) : 0; // vocab prompts can be long; the rock grows to hold them
+      const size = deck.vocab ? promptSize(prompt) : 0; // vocab prompts can be long; the rock grows to hold them
       s.rocks.push({ id: ++s.id, card, prompt, size, accept: acceptFor(card, deck, dir), x: 8 + Math.random() * 84, y: -0.06, v: GROUND / fall, spin: (Math.random() - 0.5) * 50, shape: SHAPES[s.id % SHAPES.length] });
     };
 
@@ -318,7 +318,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
             <div key={r.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: r.size ? `clamp(5.5rem, ${r.x}%, calc(100% - 5.5rem))` : `${r.x}%`, top: `${r.y * 100}%` }}>
               <div className={`relative grid min-h-16 min-w-16 place-items-center sm:min-h-20 sm:min-w-20 ${r.size ? `max-w-[11rem] py-3 ${PAD[r.size]}` : 'h-16 w-16 sm:h-20 sm:w-20'}`}>
                 <div className={`rock absolute inset-0 ${targeted ? 'rock-target' : ''}`} style={{ borderRadius: r.shape, transform: r.size ? undefined : `rotate(${r.spin * s.time}deg)` }} />
-                <span className={`relative text-center font-bold leading-tight text-white drop-shadow ${dir === 'forward' ? `${font} ${SIZE[r.size ?? 0]}` : 'text-base sm:text-lg'}`}
+                <span className={`relative text-center font-bold leading-tight text-white drop-shadow ${r.size ? '[overflow-wrap:anywhere]' : ''} ${dir === 'forward' ? `${font} ${SIZE[r.size ?? 0]}` : 'text-base sm:text-lg'}`}
                   lang={dir === 'forward' ? glyphAttr : undefined}>{r.prompt}</span>
               </div>
             </div>
@@ -346,7 +346,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
       </div>
 
       <div className="border-t border-fg/5 p-3 sm:p-4">
-        <input key={miss} ref={input} autoFocus value={text} placeholder={deck.answerAttr ? 'Type the answer…' : dir === 'forward' ? 'Type the reading…' : 'Type the character…'}
+        <input key={miss} ref={input} autoFocus value={text} placeholder={deck.vocab ? 'Type the answer…' : dir === 'forward' ? 'Type the reading…' : 'Type the character…'}
           onChange={(e) => { setText(e.target.value); if (!e.nativeEvent.isComposing) fire(e.target.value, false); }}
           onCompositionEnd={(e) => fire(e.currentTarget.value, false)}
           onKeyDown={(e) => {
@@ -354,7 +354,7 @@ function Game({ deck, dir, onEnd, onQuit }) {
             if (e.key === 'Enter') { e.preventDefault(); fire(text, true); }
             if (e.key === 'Escape') togglePause();
           }}
-          lang={deck.answerAttr ?? (dir === 'reverse' ? langAttr(deck) : 'en')} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
+          lang={deck.vocab ? deck.answerAttr : dir === 'reverse' ? langAttr(deck) : 'en'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
           aria-label="Answer"
           className={`mx-auto block h-12 w-full max-w-md rounded-full border bg-fg/[0.04] px-5 text-center text-lg outline-none transition placeholder:text-muted/60 focus:bg-fg/[0.07] ${miss ? 'animate-shake' : ''} ${dead ? 'border-seal/60 text-seal' : 'border-fg/10 focus:border-fg/25'}`} />
       </div>
@@ -369,7 +369,7 @@ function Over({ result, deck, dir, onAgain, onSetup }) {
     <div className="mx-auto max-w-xl py-6 text-center">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-seal">Game over</p>
       <div className="mt-3 text-7xl font-semibold tabular-nums tracking-tight">{result.score}</div>
-      <p className="mt-2 text-sm text-muted">{result.newBest ? 'New best!' : `Best: ${result.best}`} · {deck.title}{!deck.answerAttr && ` · ${dir === 'forward' ? 'character → reading' : 'reading → character'}`}</p>
+      <p className="mt-2 text-sm text-muted">{result.newBest ? 'New best!' : `Best: ${result.best}`} · {deck.title}{!deck.vocab && ` · ${dir === 'forward' ? 'character → reading' : 'reading → character'}`}</p>
 
       <div className="mt-8 grid grid-cols-3 gap-3">
         {[['Destroyed', result.kills], ['Level', result.level], ['Best combo', result.bestCombo]].map(([k, v]) => (
