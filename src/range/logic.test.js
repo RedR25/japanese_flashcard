@@ -29,6 +29,7 @@ test('fixTo keeps a working pair and repairs a broken one', () => {
 test('fixTo only falls back to the given sides', () => {
   assert.equal(fixTo('ja', 'kana', 'kana', ['kana', 'romaji']), 'romaji');
   assert.equal(fixTo('zh', 'zh', 'zh', ['zh', 'hv', 'en']), 'hv');
+  assert.equal(fixTo('zh', 'zh', 'romaji', ['zh', 'hv', 'en']), 'hv', 'a shoot side outside the list falls back inside it');
   assert.equal(fixTo('ja', 'romaji', 'romaji'), 'zh', 'default sides skip romaji/hv');
   for (const id of WORD_SIDES) assert.ok(WORD_SIDES.includes(fixTo('zh', id, id)), id);
 });

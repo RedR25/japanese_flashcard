@@ -52,9 +52,8 @@ const initial = () => {
   };
 };
 
-// A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side, and a pair that doesn't work to a side that does.
+// A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side, 
 const sideOf = (l, id) => (l.sides.includes(id) ? id : l.sides[0]);
-const fixLevel = (l, from, to) => fixTo(l.lang, from, l.sides.includes(to) ? to : from, l.sides);
 
 const Heading = ({ children }) => <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">{children}</h2>;
 const Say = ({ side, className = '', children }) => <span lang={LANG_ATTR[side]} className={`${FONT[side] || ''} ${className}`}>{children}</span>;
@@ -88,7 +87,7 @@ export default function Range() {
   }, [board, playing]);
   const mine = boards?.mine ?? {};
   const from = sideOf(level, s.from); // a saved side may not exist in this level
-  const to = fixLevel(level, from, s.to); // a saved pair may not suit this level (N5 needs Japanese on one side)
+  const to = fixTo(level.lang, from, s.to, level.sides); // a saved pair may not suit this level (N5 needs Japanese on one side)
   const pair = `${from}>${to}`;
   const words = usable(chapter.words, from, to);
   const example = words[0];
@@ -116,7 +115,7 @@ export default function Range() {
         <Heading>Level</Heading>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {LEVELS.map((l) => (
-            <button key={l.id} onClick={() => update({ level: l.id, from: sideOf(l, s.from), to: fixLevel(l, sideOf(l, s.from), s.to) })} aria-pressed={s.level === l.id} className={card(s.level === l.id)}>
+            <button key={l.id} onClick={() => update({ level: l.id, from: sideOf(l, s.from), to: fixTo(l.lang, sideOf(l, s.from), s.to, l.sides) })} aria-pressed={s.level === l.id} className={card(s.level === l.id)}>
               <span lang={l.lang === 'zh' ? 'zh-Hans' : 'ja'} className={`${l.font} block text-2xl font-bold`}>{l.native}</span>
               <span className="mt-1 block font-medium">{l.title}</span>
               <span className="text-xs tabular-nums text-muted">{l.words} words · {l.chapters.length} chapter{l.chapters.length === 1 ? '' : 's'}</span>

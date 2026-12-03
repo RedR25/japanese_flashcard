@@ -24,7 +24,7 @@ export const pairName = (p) => (p === 'mix' ? 'Mix' : p.split('>').map((id) => L
 export const pairAllowed = (lang, from, to) => from !== to && (LANG[from] === lang || LANG[to] === lang);
 
 // Keep the shoot side if the pair still works (after a level or show change), else take the first side that does.
-export const fixTo = (lang, from, to, sides = WORD_SIDES) => (pairAllowed(lang, from, to) ? to : sides.find((id) => pairAllowed(lang, from, id)));
+export const fixTo = (lang, from, to, sides = WORD_SIDES) => (sides.includes(to) && pairAllowed(lang, from, to) ? to : sides.find((id) => pairAllowed(lang, from, id)));
 
 // Words that work for a pair: both sides exist and the prompt doesn't already show the answer (学生 → 学生).
 export const usable = (words, from, to) => words.filter((w) => w[from] && w[to] && w[from] !== w[to]);
