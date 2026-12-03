@@ -146,7 +146,9 @@ export const PAGES = [
         ['Do I need to learn hiragana first?', 'Yes. Every word here comes with its kana reading, and many N5 words are written in kana alone, so learn hiragana and katakana before the vocabulary.'],
         ['How should I study this list?', `One chapter at a time. Read each word aloud, cover the meaning, test yourself and come back to the ones you miss. ${study}`],
       ],
-      source: 'Word list based on Jonathan Waller’s JLPT N5 vocabulary list (tanos.co.uk, CC BY), grouped into topic chapters.',
+      // The data file's credit: Jonathan Waller's list (tanos.co.uk, CC BY). It gives no licence version, so the unversioned CC BY link.
+      source: { name: 'Jonathan Waller’s JLPT N5 vocabulary list', url: 'http://www.tanos.co.uk/jlpt/', license: ['CC BY', 'https://creativecommons.org/licenses/by/'],
+        changes: 'grouped into topic chapters; Vietnamese translations added' },
       teaches: 'Japanese vocabulary for the JLPT N5 exam', inLanguage: ['en', 'ja', 'vi'],
     }),
   }),
@@ -170,6 +172,7 @@ export const PAGES = [
         ['Do I need to learn pinyin?', 'Yes. Pinyin is the standard romanization of Mandarin and marks each syllable’s tone: mā, má, mǎ, mà. Every word here comes with pinyin so you can read it aloud.'],
         ['Are these simplified or traditional characters?', 'Simplified, as used in mainland China and in the HSK.'],
       ],
+      source: { name: 'level 1 of the HSK 3.0 syllabus (November 2025 revision)', changes: 'grouped into topic chapters' },
       teaches: 'Mandarin Chinese vocabulary for the HSK 1 exam', inLanguage: ['en', 'zh-Hans', 'vi'],
     }),
   }),

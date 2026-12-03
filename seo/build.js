@@ -43,6 +43,8 @@ const prose = (text, lang) => {
   const html = esc(text).replace(LINK, (m, t, href) => `<a href="${href}">${t}</a>`);
   return lang ? html.replace(CJK, (m) => `<span lang="${lang}">${m}</span>`) : html;
 };
+// CC BY wants the source, the licence and what changed, so a word list's credit names all three.
+const credit = ({ name, url, license, changes }) => `Word list based on ${url ? `[${name}](${url})` : name}${license ? `, licensed [${license[0]}](${license[1]})` : ''}. Changes: ${changes}.`;
 const json = (data) => JSON.stringify(data).replace(/</g, '\\u003c'); // so no string can close its <script>
 
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Tomoling', url: `${SITE}/` };
@@ -139,6 +141,7 @@ const pageHtml = (p) => layout({
       '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, headline: p.h1, description: p.description, url: SITE + p.path,
       image: `${SITE}/og.png`, inLanguage: p.inLanguage, teaches: p.teaches, educationalLevel: 'Beginner', learningResourceType: p.type,
       audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, isPartOf: WEBSITE,
+      ...(p.source && { isBasedOn: { '@type': 'CreativeWork', name: p.source.name, url: p.source.url, license: p.source.license?.[1] } }), // the source's licence, not a licence for this page
     },
     { '@type': 'FAQPage', '@id': `${SITE}${p.path}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) },
   ],
@@ -150,7 +153,7 @@ const pageHtml = (p) => layout({
     p.toc && `<nav class="toc" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol>${p.sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>`,
     ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${esc(s.h2)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
     `<section id="faq">\n<h2>Frequently asked questions</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
-    p.source && `<p class="source">${esc(p.source)}</p>`,
+    p.source && `<p class="source">${prose(credit(p.source))}</p>`,
     cta(p.cta),
   ],
 });
@@ -188,8 +191,8 @@ const pageMd = (p) => [
   p.cta.map(([label, href]) => `[${label}](${SITE}${href})`).join(' · '), '',
   ...p.sections.flatMap((s) => [`## ${s.h2}`, '', mdTable(s.table), '', ...(s.note ? [md(s.note), ''] : [])]),
   '## Frequently asked questions', '',
-  ...(p.source ? [p.source, ''] : []),
   ...p.faq.flatMap(([q, a]) => [`### ${md(q)}`, '', md(a), '']),
+  ...(p.source ? [md(credit(p.source)), ''] : []),
 ].join('\n');
 
 const about = () => [`> ${ABOUT.summary}`, '', 'How the app works:', '', ...ABOUT.how.map((t) => `- ${t}`), '',
