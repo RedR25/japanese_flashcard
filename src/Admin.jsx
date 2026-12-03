@@ -36,14 +36,16 @@ function Assets() {
   const [assets, setAssets] = useState(null);
   const [status, setStatus] = useState([]);
   const [working, setWorking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
   const load = () => call('/admin/companion/assets').then((r) => setAssets(r.assets)).catch(() => setError('Couldn’t load images.'));
   useEffect(() => { load(); }, []);
 
   const remove = async (name) => {
-    setError(null);
+    setError(null); setDeleting(true);
     try { await call(`/admin/companion/assets/${encodeURIComponent(name)}`, {}, 'DELETE'); } catch (e) { setError(`Couldn’t delete ${name}: ${e.message}`); }
-    load();
+    await load();
+    setDeleting(false);
   };
 
   const upload = async (e) => {
@@ -76,11 +78,11 @@ function Assets() {
           <li key={a.name} className="flex items-center gap-3 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4">
             <div className="min-w-0 flex-1 truncate text-sm font-medium">{a.name}</div>
             <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB</div>
-            <button onClick={() => remove(a.name)} className="h-9 rounded-full border border-fg/10 px-4 text-sm font-semibold text-seal transition hover:bg-seal/10">Delete</button>
+            <button onClick={() => remove(a.name)} disabled={working || deleting} className="h-9 rounded-full border border-fg/10 px-4 text-sm font-semibold text-seal transition hover:bg-seal/10 disabled:opacity-60">Delete</button>
           </li>
         ))}
       </ul>
-      <input type="file" multiple accept="image/webp,image/png" onChange={upload} disabled={working} className="mt-4 block text-sm text-muted disabled:opacity-60" />
+      <input type="file" aria-label="Upload companion images" multiple accept="image/webp,image/png" onChange={upload} disabled={working} className="mt-4 block text-sm text-muted disabled:opacity-60" />
       {status.length > 0 && <ul className="mt-3 space-y-1 text-xs text-muted" aria-live="polite">{status.map((l, i) => <li key={i}>{l}</li>)}</ul>}
     </section>
   );
@@ -124,8 +126,8 @@ export default function Admin({ account }) {
       const r = await call(`/admin/users/${u.id}`, { [key]: val });
       setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, ...r.user } : x))); // server row is the truth
       account.refresh();
-    } catch {
-      patch(prev); setError(`Couldn’t update ${u.email}. Reverted.`);
+    } catch (e) {
+      patch(prev); setError(`Couldn’t update ${u.email}: ${e.message}. Reverted.`);
     } finally {
       setBusy((b) => { const n = new Set(b); n.delete(u.id); return n; });
     }
