@@ -103,7 +103,7 @@ app.use((req, res, next) => {
 // Sprite uploads are bigger than any other body, so their route parses its own, after auth and admin have passed.
 const ASSET_UPLOADS = '/api/admin/companion/assets/';
 const smallJson = express.json({ limit: '100kb' });
-app.use((req, res, next) => (req.path.startsWith(ASSET_UPLOADS) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => (req.path.toLowerCase().startsWith(ASSET_UPLOADS) ? next() : smallJson(req, res, next))); // routing ignores case too
 
 const auth = async (req, res, next) => {
   const token = readToken(req);
@@ -279,7 +279,8 @@ app.get('/api/companion/assets/:name', auth, async (req, res) => {
   if (!ASSET.test(req.params.name)) return res.status(400).json({ error: 'bad request' });
   const { rows: [a] } = await db.query('select mime, data from companion_assets where name = $1', [req.params.name]);
   if (!a) return res.status(404).json({ error: 'not found' });
-  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=3600' }).send(a.data); // nosniff stays from the global headers
+  // Vary: Cookie so a shared browser can't hand one account's cached image to another. nosniff stays from the global headers.
+  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=3600', Vary: 'Cookie' }).send(a.data);
 });
 
 // Affection is earned in the browser and synced here; mature is the user's own opt-in, allowed only once the admin granted it.
@@ -318,22 +319,24 @@ const WARMTH = [
   'You are warming up: friendly, with the occasional dry joke.',
   'You are close: relaxed and teasing, and you let it show that you enjoy these sessions.',
   'You are fond of them: openly warm, teasing affectionately, and you notice when they work hard.',
-  'You are devoted: openly affectionate and flirty-teasing, clearly delighted by them.',
+  'You are devoted: openly affectionate and teasing, clearly delighted by them.',
 ];
 const EMOTIONS = ['idle', 'talking', 'happy', 'laughing', 'cheering', 'surprised', 'thinking', 'confused', 'disappointed', 'embarrassed', 'angry'];
 const POSES = [[], ['teacher_stand', 'teacher_glasses', 'teacher_pointer'], ['teacher_wink', 'teacher_over_shoulder', 'teacher_hands_behind_head'],
   ['teacher_sultry', 'pinup_skirt_lift']]; // unlocked at tier 1, 2, 3
 const personaFor = (user) => {
   const tier = TIERS.findLastIndex((t) => user.affection >= t);
-  const poses = user.nsfw && user.mature ? POSES.slice(0, tier + 1).flat() : [];
+  const adult = user.nsfw && user.mature; // flirting and mature poses wait for the user's own opt-in
+  const poses = adult ? POSES.slice(0, tier + 1).flat() : [];
   return [
     "You are Makoto, the user's Japanese/Chinese study companion: a calm, dry, slightly teasing older woman, warm underneath. "
       + 'Keep replies short. You are still a good teacher, and every teaching rule above still applies.',
     `Your relationship with the user is ${TIER_NAMES[tier]} (${tier} of 4). ${WARMTH[tier]} `
+      + (adult && tier >= 3 ? 'You may be flirty-teasing. ' : 'Do not flirt. ')
       + 'At every level your replies stay non-explicit: no sexual content.',
     `Start every reply with exactly one emotion tag in square brackets from this list, then your reply: ${[...EMOTIONS, ...poses].join(' ')}. `
       + 'For example: [thinking] Hm. Try that again.'
-      + (poses.length ? ' The teacher_ and pinup_ tags are playful teacher poses.' : ''),
+      + (poses.length ? ` The tags after ${EMOTIONS.at(-1)} are playful teacher poses.` : ''),
   ].join('\n');
 };
 

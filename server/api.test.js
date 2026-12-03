@@ -263,9 +263,9 @@ test('companion assets: served only with companion + nsfw + mature', async () =>
   const pending = await seed('assets-p@example.com', 'pending');
   const name = `pinup_t${letters()}`;
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  await db.query('insert into companion_assets (name, mime, data) values ($1, $2, $3)', [name, 'image/png', png]);
   const get = (c, n = name) => fetch(`${API}/api/companion/assets/${n}`, { headers: c });
   try {
+    await db.query('insert into companion_assets (name, mime, data) values ($1, $2, $3)', [name, 'image/png', png]);
     assert.equal((await get({})).status, 401);
     for (const [companion, nsfw, mature] of [[false, false, false], [true, false, false], [true, true, false], [true, false, true], [false, true, true]]) {
       await db.query('update users set companion = $2, nsfw = $3, mature = $4 where id = $1', [user.id, companion, nsfw, mature]);
@@ -279,6 +279,7 @@ test('companion assets: served only with companion + nsfw + mature', async () =>
     assert.equal(r.headers.get('content-type'), 'image/png');
     assert.equal(r.headers.get('cache-control'), 'private, max-age=3600', 'a revoke reaches the browser within the hour');
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(r.headers.get('vary') ?? '', /\bcookie\b/i, 'a shared browser keeps accounts apart');
     assert.deepEqual(Buffer.from(await r.arrayBuffer()), png);
     assert.equal((await get(user.cookie, 'Pinup_x')).status, 400, 'bad name');
     assert.equal((await get(user.cookie, `teacher_none${letters()}`)).status, 404, 'missing');
