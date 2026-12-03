@@ -233,8 +233,11 @@ app.patch('/api/admin/users/:id', auth, admin, async (req, res) => {
   if (!/^[1-9]\d{0,17}$/.test(req.params.id) || !keys.length
     || !keys.every((k) => Object.hasOwn(USER_FIELDS, k) && USER_FIELDS[k](body[k]))) return res.status(400).json({ error: 'bad request' });
   const cols = Object.keys(USER_FIELDS).filter((c) => Object.hasOwn(body, c));
+  const sets = cols.map((c, i) => `${c} = $${i + 2}`);
+  // Revoking the companion or the grant also withdraws the user's opt-in, so a later re-grant needs a fresh one.
+  if (body.companion === false || body.nsfw === false) sets.push('mature = false');
   const { rows } = await db.query(
-    `update users set ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')} where id = $1
+    `update users set ${sets.join(', ')} where id = $1
      returning id, email, name, picture, status, companion, nsfw, created_at`, [req.params.id, ...cols.map((c) => body[c])]);
   if (!rows[0]) return res.status(404).json({ error: 'not found' });
   res.json({ user: rows[0] });
@@ -276,7 +279,7 @@ app.get('/api/companion/assets/:name', auth, async (req, res) => {
   if (!ASSET.test(req.params.name)) return res.status(400).json({ error: 'bad request' });
   const { rows: [a] } = await db.query('select mime, data from companion_assets where name = $1', [req.params.name]);
   if (!a) return res.status(404).json({ error: 'not found' });
-  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=86400' }).send(a.data); // nosniff stays from the global headers
+  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=3600' }).send(a.data); // nosniff stays from the global headers
 });
 
 // Affection is earned in the browser and synced here; mature is the user's own opt-in, allowed only once the admin granted it.

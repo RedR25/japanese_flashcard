@@ -152,6 +152,23 @@ test('admin companion flags: validated, whitelisted columns only', async () => {
     const { users } = await (await fetch(`${API}/api/admin/users`, { headers: admin.cookie })).json();
     const listed = users.find((x) => x.id === String(user.id));
     assert.deepEqual([listed.companion, listed.nsfw], [true, false], 'the list carries the flags');
+
+    // Consent doesn't survive a revoke: grant, opt in, revoke, re-grant → the user must opt in again.
+    const optIn = () => fetch(`${API}/api/companion`, { method: 'PUT', headers: { ...user.cookie, ...json }, body: '{"mature":true}' });
+    const mature = async () => (await db.query('select mature from users where id = $1', [user.id])).rows[0].mature;
+    for (const revoke of [{ nsfw: false }, { companion: false }]) {
+      await patch(admin.cookie, user.id, { status: 'approved', companion: true, nsfw: true });
+      assert.equal((await optIn()).status, 200);
+      assert.equal(await mature(), true);
+      await patch(admin.cookie, user.id, { nsfw: true }); // a grant that stays on keeps the opt-in
+      assert.equal(await mature(), true, 'nsfw: true leaves mature alone');
+      await patch(admin.cookie, user.id, revoke);
+      assert.equal(await mature(), false, `${JSON.stringify(revoke)} clears mature`);
+      await patch(admin.cookie, user.id, { companion: true, nsfw: true });
+      assert.equal(await mature(), false, 're-grant does not restore it');
+      const me = (await (await fetch(`${API}/api/me`, { headers: user.cookie })).json()).user;
+      assert.deepEqual([me.nsfw, me.mature], [true, false]);
+    }
   } finally {
     await db.query('delete from users where id = any($1)', [[admin.id, user.id]]);
   }
@@ -260,7 +277,7 @@ test('companion assets: served only with companion + nsfw + mature', async () =>
     const r = await get(user.cookie);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('content-type'), 'image/png');
-    assert.equal(r.headers.get('cache-control'), 'private, max-age=86400');
+    assert.equal(r.headers.get('cache-control'), 'private, max-age=3600', 'a revoke reaches the browser within the hour');
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     assert.deepEqual(Buffer.from(await r.arrayBuffer()), png);
     assert.equal((await get(user.cookie, 'Pinup_x')).status, 400, 'bad name');
