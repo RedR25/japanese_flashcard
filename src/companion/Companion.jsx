@@ -17,7 +17,7 @@ let greeted = false; // she says hello once per page load
 // Rendered once by Shell: feeds the account into the store, greets, syncs affection and shows rewards. It re-renders
 // on every pose so Shell doesn't.
 export function CompanionHost({ account }) {
-  const { user } = account;
+  const { user, refresh } = account;
   const { enabled, mature, affection, show } = useCompanion();
   const on = !!user?.companion && show;
   const saved = useRef(null); // the affection the server holds
@@ -30,10 +30,12 @@ export function CompanionHost({ account }) {
 
   useEffect(() => {
     if (!enabled || affection === saved.current) return undefined;
+    // An admin revoke mid-session shows up here first (403, or mature now false): refresh so she hides / drops the 18+ set.
     const t = setTimeout(() => saveCompanion({ affection })
-      .then(() => { saved.current = affection; }, (e) => console.warn('Makoto: affection sync failed', e)), 1500); // the next gain tries again
+      .then((r) => { saved.current = affection; if (r.user && r.user.mature !== mature) refresh(); },
+        (e) => { console.warn('Makoto: affection sync failed', e); if (e.status === 403) refresh(); }), 1500); // the next gain tries again
     return () => clearTimeout(t);
-  }, [enabled, affection]);
+  }, [enabled, affection, mature, refresh]);
 
   const tier = tierOf(affection);
   useEffect(() => { // warm the cache so a new pose doesn't blink in

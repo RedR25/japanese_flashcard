@@ -61,4 +61,5 @@ export const dismissSpecial = () => set({ special: null });
 export async function saveCompanion(body) {
   const res = await fetch('/api/companion', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  return res.json().catch(() => ({}));
 }

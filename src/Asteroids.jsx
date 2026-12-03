@@ -56,7 +56,7 @@ export default function Asteroids({ initialDeck, reading, setReading }) {
     const saved = store.get('moji.astro.setup', {});
     return { deck: initialDeck || (getDeck(saved.deck) || levelOf(saved.deck) ? saved.deck : 'hiragana'), dir: saved.dir === 'reverse' ? 'reverse' : 'forward', vocab: vocabPick(levelOf(saved.deck)?.id ?? saved.vocab?.level, saved.vocab) };
   });
-  const level = initialDeck ? null : levelOf(setup.deck);
+  const level = levelOf(setup.deck); // initialDeck only seeds setup.deck; a vocab level picked from a deck's Play tab still needs its chapters
   const [loaded, setLoaded] = useState({}); // level id -> chapters, or null when it failed to load
   useEffect(() => {
     if (level && loaded[level.id] === undefined) loadLevel(level).then((chapters) => setLoaded((l) => ({ ...l, [level.id]: chapters })));
