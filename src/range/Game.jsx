@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { FONT, HINT, LANG_ATTR, PENALTY, RUN_MS, SIDES, buildQueue, cmPer360, getBoards, hintFor, hitPoints, nextPrompt, pairName, pickOptions, postScore } from './logic.js';
 import { crosshairRects } from './crosshair.js';
+import { emit } from '../companion/store.js';
 
 // The Word Range run: loads the 3D engine (three.js, only now), deals one chapter's words for a minute, draws the HUD.
 const SIDE = Object.fromEntries(SIDES.map((s) => [s.id, s]));
@@ -125,7 +126,11 @@ export default function Game({ run, onAgain, onExit }) {
     setResult({ score: s.score, acc, ms, cleared: s.cleared, missed: [...s.missed.values()] });
     setPhase('done');
     // The server keeps each player's best per chapter; a run without points just reads the board.
-    (s.score > 0 ? postScore(run.board, s.score, run.mode) : getBoards(run.board)).then(setBoard, () => setBoard(null));
+    const posted = s.score > 0;
+    (posted ? postScore(run.board, s.score, run.mode) : getBoards(run.board)).then((b) => {
+      setBoard(b);
+      emit('game-end', { score: s.score, newBest: posted && !!b && (b.prev == null || s.score > b.prev) });
+    }, () => { setBoard(null); emit('game-end', { score: s.score, newBest: false }); });
   };
 
   const next = () => {

@@ -12,7 +12,7 @@ import { VOCAB, vocabDeck, vocabPrefs, wordId } from './vocab';
 import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
 import { useTheme } from './theme';
 import { CompanionStage } from './companion/Companion';
-import { useCompanion } from './companion/store.js';
+import { emit, useCompanion } from './companion/store.js';
 
 const Range = lazy(() => import('./Range')); // its word lists (~100 KB) load only when the range is opened
 const Loading = () => <div className="grid place-items-center py-24"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></div>;
@@ -422,9 +422,22 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
     return () => setLesson(null);
   }, [deck, card, reverse, flipped, setLesson]);
 
+  useEffect(() => { if (card) emit('card'); }, [turn, !!card]); // eslint-disable-line react-hooks/exhaustive-deps -- once per card shown, not per queue change
+
+  // One nudge per card turn after 45 s with no answer or flip.
+  const idled = useRef(-1);
+  useEffect(() => {
+    if (!card || idled.current === turn) return;
+    const t = setTimeout(() => { idled.current = turn; emit('idle-long'); }, 45000);
+    return () => clearTimeout(t);
+  }, [turn, flipped, !!card]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const answer = useCallback((ok) => {
     if (!card) return;
     updateKnown((s) => (ok ? s.add(card.id) : s.delete(card.id)));
+    emit(ok ? 'correct' : 'wrong', { cardId: card.id });
+    if (ok && queue.length === 1) emit('session-done', { total, misses: missed });
+    if (ok && !deck.cards.every((c) => known.has(c.id)) && deck.cards.every((c) => c.id === card.id || known.has(c.id))) emit('chapter-learned');
     if (!ok) setMissed((m) => m + 1);
     setQueue(([head, ...rest]) => {
       if (ok) return rest;
@@ -434,7 +447,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
     });
     setFlipped(false);
     setTurn((t) => t + 1);
-  }, [card, updateKnown]);
+  }, [card, updateKnown, queue.length, total, missed, deck, known]);
 
   const keys = useRef();
   keys.current = (e) => {

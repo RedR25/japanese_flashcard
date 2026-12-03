@@ -4,6 +4,7 @@ import { DECKS, READINGS, fontOf, getDeck, langAttr, withReading } from './decks
 import { acceptFor, norm, pickTarget, promptSize, vocabCards } from './asteroids-logic.js';
 import { VOCAB } from './vocab.js';
 import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
+import { emit } from './companion/store.js';
 
 // Typing game: asteroids carry a prompt; type its match to shoot it before it reaches the ground.
 // forward: prompt = character, type the reading.  reverse: prompt = reading, type the character (needs an IME).
@@ -80,7 +81,9 @@ export default function Asteroids({ initialDeck, reading, setReading }) {
   const end = (r) => {
     const best = store.get(key, 0);
     if (r.score > best) store.set(key, r.score);
-    setResult({ ...r, best: Math.max(best, r.score), newBest: r.score > best && r.score > 0 });
+    const newBest = r.score > best && r.score > 0;
+    setResult({ ...r, best: Math.max(best, r.score), newBest });
+    emit('game-end', { score: r.score, newBest });
     setPhase('over');
   };
 
