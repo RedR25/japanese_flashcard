@@ -211,9 +211,10 @@ const llms = () => [
 
 const llmsFull = () => [['# Tomoling: every learn page in full', '', ...about()].join('\n'), ...PAGES.map(pageMd)].join('\n---\n\n');
 
-const sitemap = (date) => `<?xml version="1.0" encoding="UTF-8"?>
+// No <lastmod>: every build would re-stamp every URL, which teaches search engines to ignore it.
+const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', INDEX.path, ...PAGES.map((p) => p.path)].map((path) => `  <url><loc>${SITE}${path}</loc><lastmod>${date}</lastmod></url>`).join('\n')}
+${['/', INDEX.path, ...PAGES.map((p) => p.path)].map((path) => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}
 </urlset>
 `;
 
@@ -240,7 +241,7 @@ export default function seo() {
         write('404.html', notFoundHtml()),
         write('llms.txt', llms()),
         write('llms-full.txt', llmsFull()),
-        write('sitemap.xml', sitemap(new Date().toISOString().slice(0, 10))),
+        write('sitemap.xml', sitemap()),
       ]);
     },
   };
