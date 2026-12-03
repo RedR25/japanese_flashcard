@@ -26,27 +26,40 @@ const gojuon = (cards) => {
 };
 const kanaCount = (rows) => rows.flat().filter(Array.isArray).length;
 const kanaCols = [{ label: 'Row' }, ...VOWELS.map((v) => ({ label: v, lang: 'ja' }))];
+// Combinations (yōon): the i-column kana of the k s t n h m r g z b p rows (not ぢ) plus a small ya, yu or yo, in Hepburn
+// romaji (き ki → きゃ kya, し shi → しゃ sha, じ ji → じゃ ja).
+const YO = ['ya', 'yu', 'yo'];
+const yoon = (rows, small) => rows.filter((r) => /^[kstnhmrgzbp]$/.test(r[0])).map(([label, , [glyph, romaji]]) => {
+  const stem = romaji.slice(0, -1);
+  return [label, ...YO.map((y, i) => [glyph + small[i], (/^(sh|ch|j)$/.test(stem) ? stem : `${stem}y`) + y[1]])];
+});
 
-const kana = ({ slug, title, native, lede, why, small, combos, faq }) => {
+const kana = ({ slug, title, native, lede, why, small, ya, faq }) => {
   const cards = DECKS.find((d) => d.id === slug).cards;
   const { basic, voiced } = gojuon(cards);
-  const [b, v] = [kanaCount(basic), kanaCount(voiced)];
+  const combos = yoon([...basic, ...voiced], ya);
+  const [b, v, c] = [kanaCount(basic), kanaCount(voiced), kanaCount(combos)];
   const lower = title.toLowerCase();
   return {
     slug, lang: 'ja', name: `${title} chart`, nav: title,
     title: `${title} Chart with Romaji (${cards.length} Kana) | Tomoling`,
-    description: `All ${cards.length} ${lower} with romaji in one chart: the ${b} basic kana (gojūon) and ${v} with dakuten and handakuten, plus tips and an FAQ for learning them.`,
+    description: `All ${cards.length} ${lower} with romaji: the ${b} basic kana (gojūon), ${v} with dakuten and handakuten, and ${c} yōon combinations, plus tips and an FAQ.`,
     h1: `${title} chart`,
     intro: [
       `${title} (${native}) ${lede}`,
-      `This chart has the ${b} basic ${lower} of the gojūon table and the ${v} voiced forms written with dakuten (゛) and handakuten (゜), ${cards.length} in all. ${why}`,
+      `This chart has the ${b} basic ${lower} of the gojūon table and the ${v} voiced forms written with dakuten (゛) and handakuten (゜), ${cards.length} in all, plus the ${c} combinations (yōon) built from them. ${why}`,
     ],
     cta: [[`Study ${lower} in Tomoling`, `/#/d/${slug}`], ['Play Asteroid Shooter', `/#/play/${slug}`]],
     sections: [
       { id: 'basic', h2: `Basic ${lower} (gojūon)`, table: { caption: `The ${b} basic ${lower} with romaji, by row and vowel`, cols: kanaCols, rows: basic } },
       {
         id: 'voiced', h2: 'Dakuten and handakuten', table: { caption: `The ${v} ${lower} with dakuten (゛) and handakuten (゜)`, cols: kanaCols, rows: voiced },
-        note: `${small[0]} and ${small[1]} are romanized di and du here to tell them apart from ${small[2]} and ${small[3]}; in standard Japanese they sound the same as ${small[2]} (ji) and ${small[3]} (zu). ${combos}`,
+        note: `${small[0]} and ${small[1]} are romanized di and du here to tell them apart from ${small[2]} and ${small[3]}; in standard Japanese they sound the same as ${small[2]} (ji) and ${small[3]} (zu).`,
+      },
+      {
+        id: 'yoon', h2: 'Combinations (yōon)',
+        table: { caption: `The ${c} ${lower} combinations (yōon): an i-row kana followed by a small ${ya[0]}, ${ya[1]} or ${ya[2]}`, cols: [{ label: 'Row' }, ...YO.map((y) => ({ label: y, lang: 'ja' }))], rows: combos },
+        note: `Tomoling’s ${lower} deck drills the ${b} basic and ${v} dakuten and handakuten kana; these combinations are read from them.`,
       },
     ],
     faq: [
@@ -78,7 +91,7 @@ export const PAGES = [
     lede: 'is the basic phonetic script of Japanese. Each character stands for one syllable, and it writes native words, grammar endings and particles, so it is the first script every learner needs to read.',
     why: 'Learn one row at a time, say each sound out loud, then review with flashcards until you can read every character without hesitating.',
     small: ['ぢ', 'づ', 'じ', 'ず', 'ゃ, ゅ, ょ and っ'],
-    combos: 'Combinations such as きゃ (kya), しゅ (shu) and ちょ (cho) are an i-row kana followed by a small ゃ, ゅ or ょ.',
+    ya: [...'ゃゅょ'],
     faq: [
       ['What is the difference between hiragana and katakana?', 'They write exactly the same sounds. Hiragana is used for native Japanese words, grammar endings and particles; [katakana](/learn/katakana/) is used mainly for words borrowed from other languages, foreign names and emphasis.'],
       ['What do dakuten and handakuten do?', 'Dakuten (゛, two small strokes) voice a consonant: か ka becomes が ga, さ sa becomes ざ za, た ta becomes だ da and は ha becomes ば ba. Handakuten (゜, a small circle) turns the h row into p: は ha becomes ぱ pa.'],
@@ -90,7 +103,7 @@ export const PAGES = [
     lede: 'writes the same sounds as [hiragana](/learn/hiragana/) in a more angular style. It is used mostly for words borrowed from other languages, such as コーヒー (kōhī, coffee), for foreign names and for emphasis.',
     why: 'Most learners study it right after hiragana: the sounds are the same, so only the shapes are new.',
     small: ['ヂ', 'ヅ', 'ジ', 'ズ', 'ャ, ュ, ョ and ッ'],
-    combos: 'Combinations such as キャ (kya), シュ (shu) and チョ (cho) are an i-row kana followed by a small ャ, ュ or ョ.',
+    ya: [...'ャュョ'],
     faq: [
       ['When is katakana used?', 'For words borrowed from other languages (テレビ terebi, television), foreign names and places, sound effects, and to make a word stand out, much like italics in English.'],
       ['Should I learn hiragana or katakana first?', 'Hiragana first: it appears in every Japanese sentence, in grammar endings and particles. Katakana comes right after and goes quickly, because it writes the same sounds.'],

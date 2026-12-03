@@ -18,11 +18,22 @@ test('kana charts hold every card of their deck once, in 5-vowel rows', () => {
   }
 });
 
+test('kana pages list the 33 yōon of their script in Hepburn', () => {
+  for (const [slug, spot] of [
+    ['hiragana', { きゃ: 'kya', しゃ: 'sha', ちゅ: 'chu', じょ: 'jo', ぴょ: 'pyo', りゅ: 'ryu' }],
+    ['katakana', { キャ: 'kya', シャ: 'sha', チュ: 'chu', ジョ: 'jo', ピョ: 'pyo', リュ: 'ryu' }],
+  ]) {
+    const yoon = Object.fromEntries(page(slug).sections.find((s) => s.id === 'yoon').table.rows.flatMap((r) => r.slice(1)));
+    assert.equal(Object.keys(yoon).length, 33, slug);
+    for (const [kana, romaji] of Object.entries(spot)) assert.equal(yoon[kana], romaji, kana);
+  }
+});
+
 test('word lists and radicals carry every entry', () => {
   assert.equal(rows(page('jlpt-n5-vocabulary')).length, 668);
   assert.equal(rows(page('hsk-1-vocabulary')).length, 300);
   assert.equal(rows(page('chinese-radicals')).length, 50);
-  for (const p of PAGES) assert.ok(rows(p).every((r) => r.length === p.sections[0].table.cols.length), p.slug);
+  for (const p of PAGES) for (const s of p.sections) assert.ok(s.table.rows.every((r) => r.length === s.table.cols.length), `${p.slug} ${s.id}`);
 });
 
 test('titles fit 60 characters, descriptions 160, and every page has an FAQ', () => {
