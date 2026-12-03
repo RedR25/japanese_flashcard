@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { tierProgress } from './companion/logic.js';
+import { saveCompanion, setShow, useCompanion } from './companion/store.js';
 
 // Swatch colours for the preview cards: [paper, card, accent, accent 2] per palette and mode, copied from index.css
 // (a preview has to show a look that isn't the current one, so it can't read the live tokens).
@@ -26,7 +29,60 @@ function Preview({ colors: [paper, surface, a, b], className = '' }) {
   );
 }
 
-export default function Settings({ theme, setTheme }) {
+function Toggle({ on, onChange, disabled, title, hint }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} disabled={disabled}
+      className="flex items-center gap-3 rounded-2xl border border-fg/10 bg-fg/[0.03] p-3 text-left transition hover:border-fg/25 disabled:opacity-60">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted">{hint}</span>
+      </span>
+      <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition ${on ? 'bg-seal' : 'bg-fg/15'}`}>
+        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-5' : 'left-1'}`} />
+      </span>
+    </button>
+  );
+}
+
+// Makoto: "Show" is per device; the 18+ opt-in is saved on the account, and only offered once the admin granted it.
+function Companion({ account }) {
+  const { show, affection } = useCompanion();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const { name, into, span } = tierProgress(affection);
+  const setMature = async (mature) => {
+    setSaving(true); setError(null);
+    try { await saveCompanion({ mature }); } catch { setError('Couldn’t save that. Try again.'); }
+    await account.refresh(); // also picks up a grant the admin just withdrew
+    setSaving(false);
+  };
+  return (
+    <section className="mt-5 grid gap-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
+      <h2 className="text-sm font-semibold">Companion</h2>
+      <Toggle on={show} onChange={setShow} title="Show Makoto" hint="Your study companion, beside the cards and in the chat." />
+      <div className="grid gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">Affection</span>
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="font-medium">{name}</span>
+          <span className="text-xs tabular-nums text-muted">{span ? `${into} / ${span}` : 'Max'}</span>
+        </div>
+        <div role="progressbar" aria-label={`Affection: ${name}`} aria-valuemin={0} aria-valuemax={span ?? 1} aria-valuenow={span ? into : 1}
+          className="h-1.5 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-seal transition-[width] duration-500" style={{ width: `${span ? (into / span) * 100 : 100}%` }} />
+        </div>
+      </div>
+      {account.user.nsfw && (
+        <div className="grid gap-2">
+          <Toggle on={account.user.mature} onChange={setMature} disabled={saving} title="Mature content (18+)"
+            hint="Lets Makoto use suggestive outfits and poses. Only you can turn this on." />
+          {error && <p role="alert" className="rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function Settings({ theme, setTheme, account }) {
   const sw = SWATCH[theme.palette];
   return (
     <div className="mx-auto max-w-2xl">
@@ -65,6 +121,7 @@ export default function Settings({ theme, setTheme }) {
           </div>
         </div>
       </section>
+      {account?.user?.companion && <Companion account={account} />}
     </div>
   );
 }

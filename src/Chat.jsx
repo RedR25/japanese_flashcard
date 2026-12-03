@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Eye, EyeOff, MessageCircle, X } from 'lucide-react';
+import { TIER_NAMES, allowedTags, parseTag, tierOf } from './companion/logic.js';
+import { emit, useCompanion } from './companion/store.js';
+import { CompanionFace } from './companion/Companion';
 
 // Floating study helper. The browser only talks to /api/chat; the OpenRouter key and system prompt live on the server.
 // With a lesson open it also sends that card or deck as text (lesson.js); the chip above the input switches that off.
@@ -25,6 +28,8 @@ export default function Chat({ lesson }) {
   const [share, setShare] = useState(true); // let the helper see the open lesson
   const list = useRef(null);
   const input = useRef(null);
+  const { enabled: makoto, affection, mature } = useCompanion(); // with the companion on, she is the helper
+  const tier = tierOf(affection);
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs, busy, open]);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
@@ -35,6 +40,7 @@ export default function Chat({ lesson }) {
     if (!q || busy) return;
     const next = [...msgs, { role: 'user', content: q }];
     setMsgs(next); setText(''); setError(null); setBusy(true);
+    emit('chat-sending');
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -43,10 +49,15 @@ export default function Chat({ lesson }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.reply) throw Object.assign(new Error('chat failed'), { status: res.status });
-      setMsgs([...next, { role: 'assistant', content: data.reply }]);
+      // Her replies lead with a [pose] tag (the server's persona): strip it and let her strike that pose.
+      const { tag, text } = makoto ? parseTag(data.reply, allowedTags({ tier, mature })) : { text: data.reply };
+      const reply = text.trim() ? text : data.reply; // a bare tag would leave an empty turn the server rejects next time
+      setMsgs([...next, { role: 'assistant', content: reply }]);
+      emit('chat-reply', { tag, length: reply.length });
     } catch (err) {
       setMsgs(msgs); setText(q); // put the question back so Enter retries it
       setError(ERRORS[err.status] || 'Couldn’t get an answer. Try again.');
+      emit('chat-error');
     } finally {
       setBusy(false);
     }
@@ -55,13 +66,15 @@ export default function Chat({ lesson }) {
   return (
     <>
       {open && (
-        <section role="dialog" aria-label="Study helper" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+        <section role="dialog" aria-label={makoto ? 'Chat with Makoto' : 'Study helper'} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           className="fixed bottom-24 right-4 z-40 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-fg/10 bg-pop shadow-2xl sm:right-6">
           <header className="flex items-center gap-3 border-b border-fg/[0.06] px-5 py-4">
-            <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>
+            {makoto
+              ? <CompanionFace className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-seal to-flame" />
+              : <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>}
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold">Study helper</h2>
-              <p className="truncate text-xs text-muted">Kana, radicals and readings</p>
+              <h2 className="text-sm font-semibold">{makoto ? 'Makoto' : 'Study helper'}</h2>
+              <p className="truncate text-xs text-muted">{makoto ? TIER_NAMES[tier] : 'Kana, radicals and readings'}</p>
             </div>
             {msgs.length > 0 && (
               <button onClick={() => { setMsgs([]); setError(null); }} className="rounded-full px-3 py-1 text-xs text-muted transition hover:bg-fg/5 hover:text-ink">Clear</button>
@@ -103,9 +116,9 @@ export default function Chat({ lesson }) {
         </section>
       )}
 
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Close study helper' : 'Open study helper'}
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} ${makoto ? 'chat with Makoto' : 'study helper'}`}
         className="fixed bottom-5 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-seal to-flame text-white shadow-[0_12px_32px_-8px_rgb(var(--seal)/0.65)] transition hover:scale-105 active:scale-95 sm:right-6">
-        {open ? <X size={22} /> : <MessageCircle size={22} />}
+        {open ? <X size={22} /> : makoto ? <CompanionFace className="h-full w-full rounded-full" /> : <MessageCircle size={22} />}
       </button>
     </>
   );

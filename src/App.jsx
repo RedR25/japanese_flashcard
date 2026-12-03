@@ -11,6 +11,8 @@ import { browseLesson, studyLesson } from './lesson';
 import { VOCAB, vocabDeck, vocabPrefs, wordId } from './vocab';
 import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, pairAllowed } from './range/logic.js';
 import { useTheme } from './theme';
+import { CompanionStage } from './companion/Companion';
+import { useCompanion } from './companion/store.js';
 
 const Range = lazy(() => import('./Range')); // its word lists (~100 KB) load only when the range is opened
 const Loading = () => <div className="grid place-items-center py-24"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></div>;
@@ -88,7 +90,7 @@ export default function App() {
     page = (
       <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin ? 'admin' : settings ? 'settings' : 'home'} account={account} known={known} lesson={lesson}>
         {admin ? <Admin account={account} />
-          : settings ? <Settings theme={theme} setTheme={setTheme} />
+          : settings ? <Settings theme={theme} setTheme={setTheme} account={account} />
           : play ? <Asteroids key={route[1] || ''} initialDeck={getDeck(route[1])?.id} reading={reading} setReading={chooseReading} />
           : range ? <Suspense fallback={<Loading />}><Range /></Suspense>
           : vocab ? <Suspense fallback={<Loading />}><Vocab key={vocab.id} vocab={vocab} tab={route[2] === 'browse' ? 'browse' : 'study'} known={known} updateKnown={updateKnown} setLesson={setLesson} /></Suspense>
@@ -407,6 +409,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
   const [flipped, setFlipped] = useState(false);
   const [missed, setMissed] = useState(0);
   const [turn, setTurn] = useState(0); // remount key so the next card never animates its answer into view
+  const makoto = useCompanion((s) => s.enabled); // her stage takes the Keys panel's place on wide screens
 
   const unlearnedCards = deck.cards.filter((c) => !known.has(c.id));
   const restart = (cards) => {
@@ -435,8 +438,8 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
 
   const keys = useRef();
   keys.current = (e) => {
-    // Typing in the lookup or anything in the chat panel isn't a shortcut, and Space/Enter on a link or button keep their normal job.
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [role="dialog"]')) return;
+    // Typing in the lookup or anything in the chat panel or a modal (Makoto's reward) isn't a shortcut, and Space/Enter on a link or button keep their normal job.
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [role="dialog"]') || document.querySelector('dialog[open]')) return;
     if ((e.code === 'Space' || e.key === 'Enter') && !e.target.closest('a, button')) { e.preventDefault(); if (card) setFlipped((f) => !f); }
     else if (flipped && (e.key === '1' || e.key === 'ArrowLeft')) answer(false);
     else if (flipped && (e.key === '2' || e.key === 'ArrowRight')) answer(true);
@@ -491,6 +494,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
       </section>
 
       <aside className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <CompanionStage />
         <Panel title="Options">
           <div className="grid gap-2">
             {deck.pinyinCards && (
@@ -513,7 +517,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
             <button onClick={() => restart(unlearnedOnly ? unlearnedCards : deck.cards)} className={opt(false)}><RotateCcw size={15} />Restart</button>
           </div>
         </Panel>
-        <Panel title="Keys" className="hidden sm:block">
+        <Panel title="Keys" className={`hidden sm:block ${makoto ? 'lg:hidden' : ''}`}>
           <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 text-sm text-muted">
             <dt><Kbd>Space</Kbd></dt><dd>Flip the card</dd>
             <dt><Kbd>1</Kbd></dt><dd>Again, it comes back soon</dd>

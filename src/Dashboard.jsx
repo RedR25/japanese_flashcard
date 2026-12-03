@@ -5,6 +5,7 @@ import { norm } from './asteroids-logic.js';
 import { VOCAB, learnedIn, wordsIn } from './vocab';
 import { UserMenu } from './account';
 import Chat from './Chat';
+import { CompanionHost } from './companion/Companion';
 
 // Every card once, under the first deck that lists it (Kana mix only repeats hiragana + katakana).
 const seen = new Set();
@@ -81,6 +82,7 @@ export function Shell({ here, account, known, lesson, children }) {
         <main className="px-4 pb-24 pt-5 sm:px-6 lg:col-start-2 lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-6xl lg:px-8 lg:pt-0">{children}</main>
       </div>
       <Chat lesson={lesson} />
+      <CompanionHost account={account} />
     </>
   );
 }

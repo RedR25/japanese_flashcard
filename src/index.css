@@ -78,6 +78,8 @@
 .enter { animation: enter 0.45s cubic-bezier(.2,.8,.2,1) calc(var(--i, 0) * 70ms) backwards; }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 .pop { animation: pop 140ms cubic-bezier(.2,.8,.2,1); transform-origin: top; }
+/* Makoto bounces from her feet on a new pose (Companion.jsx applies it motion-safe only). */
+@keyframes companion-bounce { from { transform: scale(0.97); } 55% { transform: scale(1.015); } }
 
 /* Word Range: points float up from the crosshair (just fade with reduced motion) */
 @keyframes range-pop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -36px); } }
