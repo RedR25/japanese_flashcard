@@ -36,7 +36,13 @@ async function landing(root) {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // CJK runs in English prose get the page's language (ja or zh-Hans), so they're read out and set right.
 const CJK = /[\u2e80-\u2fff\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]+/g;
-const prose = (text, lang) => (lang ? esc(text).replace(CJK, (m) => `<span lang="${lang}">${m}</span>`) : esc(text));
+// [text](url) in the copy: a link in HTML and Markdown (site paths made absolute there), plain text in JSON-LD.
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+const plain = (text) => text.replace(LINK, '$1');
+const prose = (text, lang) => {
+  const html = esc(text).replace(LINK, (m, t, href) => `<a href="${href}">${t}</a>`);
+  return lang ? html.replace(CJK, (m) => `<span lang="${lang}">${m}</span>`) : html;
+};
 const json = (data) => JSON.stringify(data).replace(/</g, '\\u003c'); // so no string can close its <script>
 
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Tomoling', url: `${SITE}/` };
@@ -134,7 +140,7 @@ const pageHtml = (p) => layout({
       image: `${SITE}/og.png`, inLanguage: p.inLanguage, teaches: p.teaches, educationalLevel: 'Beginner', learningResourceType: p.type,
       audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, isPartOf: WEBSITE,
     },
-    { '@type': 'FAQPage', '@id': `${SITE}${p.path}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    { '@type': 'FAQPage', '@id': `${SITE}${p.path}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) },
   ],
   body: [
     crumbs(p),
@@ -171,18 +177,19 @@ const notFoundHtml = () => layout({
 
 // ---- Markdown ----
 
+const md = (text) => text.replace(LINK, (m, t, href) => `[${t}](${href.startsWith('/') ? SITE + href : href})`);
 const mdCell = (c) => (c == null ? '' : [].concat(c).join(' ').replace(/\|/g, '\\|'));
 const mdTable = (t) => [`**${t.caption}**`, '', `| ${t.cols.map((c) => c.label).join(' | ')} |`, `|${' --- |'.repeat(t.cols.length)}`,
   ...t.rows.map((r) => `| ${r.map(mdCell).join(' | ')} |`)].join('\n');
 const pageMd = (p) => [
   `# ${p.h1}`, '',
   `Web page: ${SITE}${p.path}`, '',
-  ...p.intro.flatMap((t) => [t, '']),
+  ...p.intro.flatMap((t) => [md(t), '']),
   p.cta.map(([label, href]) => `[${label}](${SITE}${href})`).join(' · '), '',
-  ...p.sections.flatMap((s) => [`## ${s.h2}`, '', mdTable(s.table), '', ...(s.note ? [s.note, ''] : [])]),
+  ...p.sections.flatMap((s) => [`## ${s.h2}`, '', mdTable(s.table), '', ...(s.note ? [md(s.note), ''] : [])]),
   '## Frequently asked questions', '',
-  ...p.faq.flatMap(([q, a]) => [`### ${q}`, '', a, '']),
   ...(p.source ? [p.source, ''] : []),
+  ...p.faq.flatMap(([q, a]) => [`### ${md(q)}`, '', md(a), '']),
 ].join('\n');
 
 const about = () => [`> ${ABOUT.summary}`, '', 'How the app works:', '', ...ABOUT.how.map((t) => `- ${t}`), '',

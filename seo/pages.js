@@ -1,6 +1,7 @@
 // The public /learn/ pages, built from the app's own decks and word lists. seo/build.js renders each one as HTML and
 // as Markdown from this one model, so the two never drift. The copy lives here; every count comes from the data.
-// A table cell is a string, [text, reading] (a kana chart cell) or null; a column's lang applies to its text.
+// A table cell is a string, [text, reading] (a kana chart cell) or null; a column's lang applies to its text. Prose may
+// link with [text](url): build.js turns that into <a> in HTML, keeps it in Markdown and drops it in JSON-LD.
 import { DECKS } from '../src/decks.js';
 import { RADICALS, RADICAL_WORDS } from '../src/data/radicals.js';
 import n5 from '../src/data/range/n5.js';
@@ -79,14 +80,14 @@ export const PAGES = [
     small: ['ぢ', 'づ', 'じ', 'ず', 'ゃ, ゅ, ょ and っ'],
     combos: 'Combinations such as きゃ (kya), しゅ (shu) and ちょ (cho) are an i-row kana followed by a small ゃ, ゅ or ょ.',
     faq: [
-      ['What is the difference between hiragana and katakana?', 'They write exactly the same sounds. Hiragana is used for native Japanese words, grammar endings and particles; katakana is used mainly for words borrowed from other languages, foreign names and emphasis.'],
+      ['What is the difference between hiragana and katakana?', 'They write exactly the same sounds. Hiragana is used for native Japanese words, grammar endings and particles; [katakana](/learn/katakana/) is used mainly for words borrowed from other languages, foreign names and emphasis.'],
       ['What do dakuten and handakuten do?', 'Dakuten (゛, two small strokes) voice a consonant: か ka becomes が ga, さ sa becomes ざ za, た ta becomes だ da and は ha becomes ば ba. Handakuten (゜, a small circle) turns the h row into p: は ha becomes ぱ pa.'],
       ['How do I learn hiragana?', `Learn one row of the chart at a time, say each sound out loud and test yourself straight away. ${study}`],
     ],
   }),
   kana({
     slug: 'katakana', title: 'Katakana', native: 'カタカナ',
-    lede: 'writes the same sounds as hiragana in a more angular style. It is used mostly for words borrowed from other languages, such as コーヒー (kōhī, coffee), for foreign names and for emphasis.',
+    lede: 'writes the same sounds as [hiragana](/learn/hiragana/) in a more angular style. It is used mostly for words borrowed from other languages, such as コーヒー (kōhī, coffee), for foreign names and for emphasis.',
     why: 'Most learners study it right after hiragana: the sounds are the same, so only the shapes are new.',
     small: ['ヂ', 'ヅ', 'ジ', 'ズ', 'ャ, ュ, ョ and ッ'],
     combos: 'Combinations such as キャ (kya), シュ (shu) and チョ (cho) are an i-row kana followed by a small ャ, ュ or ョ.',
@@ -103,7 +104,7 @@ export const PAGES = [
     h1: `${RADICALS.length} common Chinese radicals`,
     intro: [
       'Radicals (部首, bùshǒu; bộ thủ in Vietnamese) are the building blocks of Chinese characters. Most characters contain one that hints at their meaning: 河 (river) and 海 (sea) both carry 氵, the water radical.',
-      `This table lists ${RADICALS.length} common radicals with their meaning, pinyin, Hán Việt name, Vietnamese and example characters. Learn a few at a time and look for them in characters you already know; spotting them makes new characters easier to remember.`,
+      `This table lists ${RADICALS.length} common radicals with their meaning, pinyin, Hán Việt name, Vietnamese and example characters. Learn a few at a time and look for them in characters you already know, or in the [HSK 1 vocabulary](/learn/hsk-1-vocabulary/); spotting them makes new characters easier to remember.`,
     ],
     cta: [['Study the radicals in Tomoling', '/#/d/radicals'], ['Play Asteroid Shooter', '/#/play/radicals']],
     sections: [{
@@ -136,7 +137,7 @@ export const PAGES = [
       h1: 'JLPT N5 vocabulary list',
       intro: [
         `JLPT N5 is the first level of the Japanese-Language Proficiency Test. This list has ${n} words in ${ch} topic chapters, from greetings and numbers to food, travel and daily routine, each with its kana reading, English meaning and Vietnamese translation.`,
-        'Learn hiragana and katakana first, then take one chapter at a time: read the word, say the reading, check the meaning. In Tomoling each chapter is a flashcard deck you can study in any direction (日本語 → English, English → 日本語…), and you can practise the words in Asteroid Shooter and Word Range.',
+        'Learn [hiragana](/learn/hiragana/) and [katakana](/learn/katakana/) first, then take one chapter at a time: read the word, say the reading, check the meaning. In Tomoling each chapter is a flashcard deck you can study in any direction (日本語 → English, English → 日本語…), and you can practise the words in Asteroid Shooter and Word Range.',
       ],
       cta: [['Study JLPT N5 words in Tomoling', '/#/v/ja'], ['Play Word Range', '/#/range']],
       faq: [
