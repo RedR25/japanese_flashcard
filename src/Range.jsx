@@ -52,7 +52,7 @@ const initial = () => {
   };
 };
 
-// A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side, 
+// A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side.
 const sideOf = (l, id) => (l.sides.includes(id) ? id : l.sides[0]);
 
 const Heading = ({ children }) => <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">{children}</h2>;
