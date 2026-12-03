@@ -1,6 +1,6 @@
 // Integration check against a running server + its DB.
 // Run: DATABASE_URL=... ADMIN_EMAILS=admin@example.com node index.js & DATABASE_URL=... API=http://localhost:3000 npm test
-/* global process */
+/* global process, Buffer */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -124,5 +124,149 @@ test('word range leaderboards: best per chapter, total, members only', async () 
     assert.deepEqual(after.chapter.map((r) => [r.score, r.rank]), [[900, 1]], 'revoked players drop off');
   } finally {
     await db.query('delete from users where id = any($1)', [[a.id, b.id, p.id]]);
+  }
+});
+
+const flags = ({ companion, nsfw, mature, affection }) => ({ companion, nsfw, mature, affection });
+const letters = () => crypto.randomBytes(6).toString('hex').replace(/\d/g, (d) => 'ghijklmnop'[d]); // asset names are a-z and _ only
+
+test('admin companion flags: validated, whitelisted columns only', async () => {
+  const admin = await seed('admin@example.com', 'pending');
+  const user = await seed('flags@example.com', 'approved');
+  const patch = (c, id, body) => fetch(`${API}/api/admin/users/${id}`, { method: 'PATCH', headers: { ...c, ...json }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  try {
+    assert.equal((await patch(user.cookie, user.id, { companion: true })).status, 403, 'non-admin');
+    for (const bad of [{}, [], { companion: 'yes' }, { nsfw: 1 }, { companion: null }, { status: 'root', companion: true },
+      { companion: true, email: 'evil@example.com' }, { nsfw: true, mature: true }, { affection: 1000 }, { 'nsfw = true, status': 'approved' },
+      '{"__proto__":{"status":"approved"}}']) {
+      assert.equal((await patch(admin.cookie, user.id, bad)).status, 400, JSON.stringify(bad));
+    }
+    const row = (await db.query('select email, status, companion, nsfw, mature, affection from users where id = $1', [user.id])).rows[0];
+    assert.deepEqual(row, { email: 'flags@example.com', status: 'approved', companion: false, nsfw: false, mature: false, affection: 0 }, 'rejected patches change nothing');
+
+    const ok = await (await patch(admin.cookie, user.id, { companion: true, nsfw: true })).json();
+    assert.deepEqual([ok.user.status, ok.user.companion, ok.user.nsfw], ['approved', true, true], 'flags set, status untouched');
+    const mixed = await (await patch(admin.cookie, user.id, { status: 'denied', nsfw: false })).json();
+    assert.deepEqual([mixed.user.status, mixed.user.companion, mixed.user.nsfw], ['denied', true, false], 'only the sent fields change');
+    assert.equal((await patch(admin.cookie, '999999999999', { companion: true })).status, 404);
+    const { users } = await (await fetch(`${API}/api/admin/users`, { headers: admin.cookie })).json();
+    const listed = users.find((x) => x.id === String(user.id));
+    assert.deepEqual([listed.companion, listed.nsfw], [true, false], 'the list carries the flags');
+  } finally {
+    await db.query('delete from users where id = any($1)', [[admin.id, user.id]]);
+  }
+});
+
+test('publicUser: nsfw needs companion, mature needs nsfw', async () => {
+  const user = await seed('gate@example.com', 'approved');
+  const me = async () => flags((await (await fetch(`${API}/api/me`, { headers: user.cookie })).json()).user);
+  const set = (companion, nsfw, mature) => db.query('update users set companion = $2, nsfw = $3, mature = $4, affection = 250 where id = $1', [user.id, companion, nsfw, mature]);
+  try {
+    await set(false, true, true);
+    assert.deepEqual(await me(), { companion: false, nsfw: false, mature: false, affection: 250 }, 'no companion → nothing mature');
+    await set(true, false, true);
+    assert.deepEqual(await me(), { companion: true, nsfw: false, mature: false, affection: 250 }, 'no grant → no mature');
+    await set(true, true, true);
+    assert.deepEqual(await me(), { companion: true, nsfw: true, mature: true, affection: 250 });
+  } finally {
+    await db.query('delete from users where id = $1', [user.id]);
+  }
+});
+
+test('PUT /api/companion: affection and the mature opt-in', async () => {
+  const user = await seed('sync@example.com', 'approved');
+  const pending = await seed('sync-p@example.com', 'pending');
+  const put = (c, body) => fetch(`${API}/api/companion`, { method: 'PUT', headers: { ...c, ...json }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await put({}, { affection: 1 })).status, 401);
+    assert.equal((await put(user.cookie, { affection: 10 })).status, 403, 'no companion');
+    await db.query('update users set companion = true where id = any($1)', [[user.id, pending.id]]);
+    assert.equal((await put(pending.cookie, { affection: 10 })).status, 403, 'pending');
+    for (const bad of [{}, [], { affection: 1001 }, { affection: -1 }, { affection: 1.5 }, { affection: '5' }, { affection: null },
+      { mature: 'yes' }, { affection: 5, nsfw: true }, { companion: true }]) {
+      assert.equal((await put(user.cookie, bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await put(user.cookie, { mature: true })).status, 403, 'mature needs the admin grant');
+    assert.equal((await put(user.cookie, { affection: 5, mature: true })).status, 403, '… even alongside affection');
+    const ok = await (await put(user.cookie, { affection: 350, mature: false })).json();
+    assert.deepEqual(flags(ok.user), { companion: true, nsfw: false, mature: false, affection: 350 });
+    await db.query('update users set nsfw = true where id = $1', [user.id]);
+    const opted = await (await put(user.cookie, { mature: true })).json();
+    assert.deepEqual(flags(opted.user), { companion: true, nsfw: true, mature: true, affection: 350 }, 'affection kept when not sent');
+    assert.equal((await put(user.cookie, { affection: 1000 })).status, 200, 'top of the range');
+  } finally {
+    await db.query('delete from users where id = any($1)', [[user.id, pending.id]]);
+  }
+});
+
+test('companion assets: admin upload validation and store', async () => {
+  const admin = await seed('admin@example.com', 'pending');
+  const user = await seed('assets-u@example.com', 'approved');
+  const name = `teacher_t${letters()}`;
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const good = { mime: 'image/png', data: png.toString('base64') };
+  const up = (c, n, body, type = json) => fetch(`${API}/api/admin/companion/assets/${n}`, { method: 'PUT', headers: { ...c, ...type }, body: JSON.stringify(body) });
+  const del = (c, n) => fetch(`${API}/api/admin/companion/assets/${n}`, { method: 'DELETE', headers: { ...c, ...json }, body: '{}' });
+  const big = (n) => Buffer.alloc(n, 7).toString('base64');
+  try {
+    assert.equal((await up(user.cookie, name, good)).status, 403, 'non-admin');
+    assert.equal((await up(user.cookie, name, { mime: 'image/png', data: big(300_000) })).status, 403, 'non-admin big body is refused, not parsed');
+    assert.equal((await fetch(`${API}/api/admin/companion/assets`, { headers: user.cookie })).status, 403, 'non-admin list');
+    assert.equal((await up(admin.cookie, name, good, { 'content-type': 'text/plain' })).status, 415, 'still JSON only');
+    for (const bad of ['Teacher_x', 'other_x', 'teacher_', 'teacher_x1', 'teacher_x-y', `teacher_${'a'.repeat(33)}`]) {
+      assert.equal((await up(admin.cookie, bad, good)).status, 400, bad);
+    }
+    for (const mime of ['image/svg+xml', 'text/html', 'image/jpeg', undefined]) {
+      assert.equal((await up(admin.cookie, name, { ...good, mime })).status, 400, String(mime));
+    }
+    for (const data of ['', 'iVBORw', 'not base64!', 'iVBO Rw0K', 12, undefined]) {
+      assert.equal((await up(admin.cookie, name, { ...good, data })).status, 400, JSON.stringify(data));
+    }
+    assert.equal((await up(admin.cookie, name, { ...good, data: big(2 * 1024 * 1024 + 1) })).status, 400, 'over 2 MB');
+
+    const large = await up(admin.cookie, name, { mime: 'image/webp', data: big(2 * 1024 * 1024) });
+    assert.equal(large.status, 200, 'exactly 2 MB, far over the global 100 kB body limit');
+    assert.equal((await large.json()).asset.bytes, 2 * 1024 * 1024);
+    const replaced = await (await up(admin.cookie, name, good)).json();
+    assert.deepEqual([replaced.asset.mime, replaced.asset.bytes], ['image/png', 8], 'upsert replaces');
+    const { assets } = await (await fetch(`${API}/api/admin/companion/assets`, { headers: admin.cookie })).json();
+    assert.deepEqual(Object.keys(assets.find((a) => a.name === name)).sort(), ['bytes', 'mime', 'name', 'updated_at'], 'the list never sends the image');
+
+    assert.equal((await del(user.cookie, name)).status, 403, 'non-admin delete');
+    assert.equal((await del(admin.cookie, name)).status, 200);
+    assert.equal((await del(admin.cookie, name)).status, 404, 'already gone');
+  } finally {
+    await db.query('delete from companion_assets where name = $1', [name]);
+    await db.query('delete from users where id = any($1)', [[admin.id, user.id]]);
+  }
+});
+
+test('companion assets: served only with companion + nsfw + mature', async () => {
+  const user = await seed('assets-g@example.com', 'approved');
+  const pending = await seed('assets-p@example.com', 'pending');
+  const name = `pinup_t${letters()}`;
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  await db.query('insert into companion_assets (name, mime, data) values ($1, $2, $3)', [name, 'image/png', png]);
+  const get = (c, n = name) => fetch(`${API}/api/companion/assets/${n}`, { headers: c });
+  try {
+    assert.equal((await get({})).status, 401);
+    for (const [companion, nsfw, mature] of [[false, false, false], [true, false, false], [true, true, false], [true, false, true], [false, true, true]]) {
+      await db.query('update users set companion = $2, nsfw = $3, mature = $4 where id = $1', [user.id, companion, nsfw, mature]);
+      assert.equal((await get(user.cookie)).status, 403, JSON.stringify({ companion, nsfw, mature }));
+    }
+    await db.query('update users set companion = true, nsfw = true, mature = true where id = any($1)', [[user.id, pending.id]]);
+    assert.equal((await get(pending.cookie)).status, 403, 'pending, even with every flag');
+
+    const r = await get(user.cookie);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/png');
+    assert.equal(r.headers.get('cache-control'), 'private, max-age=86400');
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()), png);
+    assert.equal((await get(user.cookie, 'Pinup_x')).status, 400, 'bad name');
+    assert.equal((await get(user.cookie, `teacher_none${letters()}`)).status, 404, 'missing');
+  } finally {
+    await db.query('delete from companion_assets where name = $1', [name]);
+    await db.query('delete from users where id = any($1)', [[user.id, pending.id]]);
   }
 });

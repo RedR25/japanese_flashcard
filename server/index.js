@@ -31,6 +31,19 @@ await db.query(`
   );
   alter table users add column if not exists status text not null default 'pending'
     check (status in ('pending', 'approved', 'denied'));
+  -- Makoto, the study companion. The admin turns her on (companion) and grants mature content (nsfw); the user must
+  -- still opt in themselves (mature). Affection grows in the browser from good studying and is synced here.
+  alter table users add column if not exists companion boolean not null default false;
+  alter table users add column if not exists nsfw boolean not null default false;
+  alter table users add column if not exists mature boolean not null default false;
+  alter table users add column if not exists affection int not null default 0 check (affection between 0 and 1000);
+  -- Mature sprites aren't in git: the admin uploads them and only permitted users can fetch them.
+  create table if not exists companion_assets (
+    name text primary key,
+    mime text not null,
+    data bytea not null,
+    updated_at timestamptz not null default now()
+  );
   create table if not exists sessions (
     token_hash text primary key,
     user_id bigint not null references users(id) on delete cascade,
@@ -87,13 +100,17 @@ app.use((req, res, next) => {
   if (req.method !== 'GET' && !req.is('application/json')) return res.status(415).json({ error: 'json required' });
   next();
 });
-app.use(express.json({ limit: '100kb' }));
+// Sprite uploads are bigger than any other body, so their route parses its own, after auth and admin have passed.
+const ASSET_UPLOADS = '/api/admin/companion/assets/';
+const smallJson = express.json({ limit: '100kb' });
+app.use((req, res, next) => (req.path.startsWith(ASSET_UPLOADS) ? next() : smallJson(req, res, next)));
 
 const auth = async (req, res, next) => {
   const token = readToken(req);
   if (!token) return res.status(401).json({ error: 'unauthenticated' });
   const { rows } = await db.query(
-    `select u.id, u.email, u.name, u.picture, u.status from sessions s join users u on u.id = s.user_id
+    `select u.id, u.email, u.name, u.picture, u.status, u.companion, u.nsfw, u.mature, u.affection
+     from sessions s join users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`, [sha256(token)]);
   if (!rows[0]) return res.status(401).json({ error: 'unauthenticated' });
   req.user = rows[0];
@@ -103,7 +120,9 @@ const auth = async (req, res, next) => {
 const knownFor = async (userId) =>
   (await db.query('select known from progress where user_id = $1', [userId])).rows[0]?.known ?? [];
 
-const publicUser = (u) => ({ email: u.email, name: u.name, picture: u.picture, status: approved(u) ? 'approved' : u.status, isAdmin: isAdmin(u.email) });
+// Mature content needs all three: the companion, the admin's grant, and the user's own opt-in.
+const publicUser = (u) => ({ email: u.email, name: u.name, picture: u.picture, status: approved(u) ? 'approved' : u.status, isAdmin: isAdmin(u.email),
+  companion: u.companion, nsfw: u.companion && u.nsfw, mature: u.companion && u.nsfw && u.mature, affection: u.affection });
 
 const admin = (req, res, next) => (isAdmin(req.user.email) ? next() : res.status(403).json({ error: 'forbidden' }));
 
@@ -159,7 +178,7 @@ app.post('/api/auth/google', async (req, res) => {
     `insert into users (google_sub, email, name, picture, status) values ($1, $2, $3, $4, case when $5 then 'approved' else 'pending' end)
      on conflict (google_sub) do update set email = excluded.email, name = excluded.name, picture = excluded.picture,
        status = case when $5 then 'approved' else users.status end
-     returning id, email, name, picture, status, (xmax = 0) as created`,
+     returning id, email, name, picture, status, companion, nsfw, mature, affection, (xmax = 0) as created`,
     [profile.sub, profile.email, profile.name ?? null, profile.picture ?? null, isAdmin(profile.email)]);
 
   const token = crypto.randomBytes(32).toString('base64url');
@@ -201,17 +220,80 @@ app.get('/api/admin/unlock', (_req, res) => res.redirect('/#/admin'));
 
 app.get('/api/admin/users', auth, admin, async (_req, res) => {
   const { rows } = await db.query(
-    `select id, email, name, picture, status, created_at from users order by (status = 'pending') desc, created_at desc`);
+    `select id, email, name, picture, status, companion, nsfw, created_at from users order by (status = 'pending') desc, created_at desc`);
   res.json({ users: rows });
 });
 
+// The columns an admin may set, each with its check. Column names in the SQL come only from here, never from the body.
+const USER_FIELDS = { status: (v) => STATUSES.includes(v), companion: (v) => typeof v === 'boolean', nsfw: (v) => typeof v === 'boolean' };
+
 app.patch('/api/admin/users/:id', auth, admin, async (req, res) => {
-  const { status } = req.body ?? {};
-  if (!/^[1-9]\d{0,17}$/.test(req.params.id) || !STATUSES.includes(status)) return res.status(400).json({ error: 'bad request' });
+  const body = req.body ?? {};
+  const keys = Object.keys(body);
+  if (!/^[1-9]\d{0,17}$/.test(req.params.id) || !keys.length
+    || !keys.every((k) => Object.hasOwn(USER_FIELDS, k) && USER_FIELDS[k](body[k]))) return res.status(400).json({ error: 'bad request' });
+  const cols = Object.keys(USER_FIELDS).filter((c) => Object.hasOwn(body, c));
   const { rows } = await db.query(
-    'update users set status = $1 where id = $2 returning id, email, name, picture, status, created_at', [status, req.params.id]);
+    `update users set ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')} where id = $1
+     returning id, email, name, picture, status, companion, nsfw, created_at`, [req.params.id, ...cols.map((c) => body[c])]);
   if (!rows[0]) return res.status(404).json({ error: 'not found' });
   res.json({ user: rows[0] });
+});
+
+// Makoto's sprites the admin uploads (the mature ones; the casual ones ship as static files).
+const ASSET = /^(teacher|pinup)_[a-z_]{1,32}$/;
+const ASSET_MIMES = ['image/webp', 'image/png'];
+const ASSET_MAX = 2 * 1024 * 1024;
+
+app.get('/api/admin/companion/assets', auth, admin, async (_req, res) => {
+  const { rows } = await db.query('select name, mime, octet_length(data) as bytes, updated_at from companion_assets order by name');
+  res.json({ assets: rows });
+});
+
+app.put('/api/admin/companion/assets/:name', auth, admin, express.json({ limit: '4mb' }), async (req, res) => {
+  const { mime, data } = req.body ?? {};
+  const bytes = typeof data === 'string' ? Buffer.from(data, 'base64') : null;
+  // Node's decoder skips junk characters, so only accept base64 that encodes back to exactly what was sent.
+  if (!ASSET.test(req.params.name) || !ASSET_MIMES.includes(mime) || !bytes || bytes.toString('base64') !== data
+    || bytes.length < 1 || bytes.length > ASSET_MAX) return res.status(400).json({ error: 'bad request' });
+  const { rows: [asset] } = await db.query(
+    `insert into companion_assets (name, mime, data) values ($1, $2, $3)
+     on conflict (name) do update set mime = excluded.mime, data = excluded.data, updated_at = now()
+     returning name, mime, octet_length(data) as bytes, updated_at`, [req.params.name, mime, bytes]);
+  res.json({ asset });
+});
+
+app.delete('/api/admin/companion/assets/:name', auth, admin, async (req, res) => {
+  if (!ASSET.test(req.params.name)) return res.status(400).json({ error: 'bad request' });
+  const { rowCount } = await db.query('delete from companion_assets where name = $1', [req.params.name]);
+  if (!rowCount) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
+});
+
+app.get('/api/companion/assets/:name', auth, async (req, res) => {
+  const u = req.user;
+  if (!(approved(u) && u.companion && u.nsfw && u.mature)) return res.status(403).json({ error: 'forbidden' });
+  if (!ASSET.test(req.params.name)) return res.status(400).json({ error: 'bad request' });
+  const { rows: [a] } = await db.query('select mime, data from companion_assets where name = $1', [req.params.name]);
+  if (!a) return res.status(404).json({ error: 'not found' });
+  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, max-age=86400' }).send(a.data); // nosniff stays from the global headers
+});
+
+// Affection is earned in the browser and synced here; mature is the user's own opt-in, allowed only once the admin granted it.
+app.put('/api/companion', auth, async (req, res) => {
+  if (!approved(req.user)) return res.status(403).json({ error: 'not_approved' });
+  if (!req.user.companion) return res.status(403).json({ error: 'forbidden' });
+  const body = req.body ?? {};
+  const keys = Object.keys(body);
+  const { affection, mature } = body;
+  if (!keys.length || !keys.every((k) => k === 'affection' || k === 'mature')
+    || (affection !== undefined && !(Number.isInteger(affection) && affection >= 0 && affection <= 1000))
+    || (mature !== undefined && typeof mature !== 'boolean')) return res.status(400).json({ error: 'bad request' });
+  if (mature === true && !req.user.nsfw) return res.status(403).json({ error: 'forbidden' });
+  const { rows: [u] } = await db.query(
+    `update users set affection = coalesce($2::int, affection), mature = coalesce($3::boolean, mature) where id = $1
+     returning email, name, picture, status, companion, nsfw, mature, affection`, [req.user.id, affection ?? null, mature ?? null]);
+  res.json({ user: publicUser(u) });
 });
 
 // Study helper chat. The OpenRouter key and the system prompt (CHAT_SYSTEM_PROMPT) live in server env; clients can't send a system message.
@@ -221,6 +303,34 @@ const validChat = (m) => Array.isArray(m) && m.length >= 1 && m.length <= 20
   && m.every((x) => ['user', 'assistant'].includes(x?.role) && typeof x.content === 'string' && x.content.trim())
   && m.at(-1).role === 'user' && m.at(-1).content.length <= 2000;
 const validScreen = (s) => s === undefined || (typeof s === 'string' && s.length <= 4000); // the open lesson as text (src/lesson.js)
+
+// Makoto's persona, added after CHAT_SYSTEM_PROMPT for companion users. Her warmth follows the affection tier; mature
+// poses are only offered once the user is allowed to see them (the client shows whatever tag she picks).
+const TIERS = [0, 100, 300, 600, 900];
+const TIER_NAMES = ['Stranger', 'Friendly', 'Close', 'Fond', 'Devoted'];
+const WARMTH = [
+  'You have only just met: be polite and reserved, a little guarded.',
+  'You are warming up: friendly, with the occasional dry joke.',
+  'You are close: relaxed and teasing, and you let it show that you enjoy these sessions.',
+  'You are fond of them: openly warm, teasing affectionately, and you notice when they work hard.',
+  'You are devoted: openly affectionate and flirty-teasing, clearly delighted by them.',
+];
+const EMOTIONS = ['idle', 'talking', 'happy', 'laughing', 'cheering', 'surprised', 'thinking', 'confused', 'disappointed', 'embarrassed', 'angry'];
+const POSES = [[], ['teacher_stand', 'teacher_glasses', 'teacher_pointer'], ['teacher_wink', 'teacher_over_shoulder', 'teacher_hands_behind_head'],
+  ['teacher_sultry', 'pinup_skirt_lift']]; // unlocked at tier 1, 2, 3
+const personaFor = (user) => {
+  const tier = TIERS.findLastIndex((t) => user.affection >= t);
+  const poses = user.nsfw && user.mature ? POSES.slice(0, tier + 1).flat() : [];
+  return [
+    "You are Makoto, the user's Japanese/Chinese study companion: a calm, dry, slightly teasing older woman, warm underneath. "
+      + 'Keep replies short. You are still a good teacher, and every teaching rule above still applies.',
+    `Your relationship with the user is ${TIER_NAMES[tier]} (${tier} of 4). ${WARMTH[tier]} `
+      + 'At every level your replies stay non-explicit: no sexual content.',
+    `Start every reply with exactly one emotion tag in square brackets from this list, then your reply: ${[...EMOTIONS, ...poses].join(' ')}. `
+      + 'For example: [thinking] Hm. Try that again.'
+      + (poses.length ? ' The teacher_ and pinup_ tags are playful teacher poses.' : ''),
+  ].join('\n');
+};
 
 app.post('/api/chat', auth, async (req, res) => {
   if (!approved(req.user)) return res.status(403).json({ error: 'not_approved' });
@@ -242,7 +352,7 @@ app.post('/api/chat', auth, async (req, res) => {
       headers: { authorization: `Bearer ${OPENROUTER_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
-        messages: [{ role: 'system', content: CHAT_SYSTEM_PROMPT }, ...turns],
+        messages: [{ role: 'system', content: req.user.companion ? `${CHAT_SYSTEM_PROMPT}\n\n${personaFor(req.user)}` : CHAT_SYSTEM_PROMPT }, ...turns],
         max_tokens: 1500,
         temperature: 0.3,
         reasoning: { effort: 'low', exclude: true }, // a reasoning model: keep the thinking short and out of the reply
