@@ -9,19 +9,19 @@ export const SPECIALS = [{ name: 'pinup_cleavage', tier: 2 }, { name: 'pinup_ben
 
 export const TIERS = [0, 100, 300, 600, 900];
 export const TIER_NAMES = ['Stranger', 'Friendly', 'Close', 'Fond', 'Devoted'];
-export const tierOf = (a) => TIERS.findLastIndex((t) => a >= t);
+export const tierOf = (a) => Math.max(0, TIERS.findLastIndex((t) => a >= t)); // NaN/negative -> 0
 export const tierProgress = (a) => {
   const tier = tierOf(a);
   return { tier, name: TIER_NAMES[tier], into: a - TIERS[tier], span: tier === TIERS.length - 1 ? null : TIERS[tier + 1] - TIERS[tier] };
 };
 
 export const GAIN = { correct: 1, streak: 2, 'session-done': 5, perfect: 10, 'chapter-learned': 15, 'game-end': 2, 'game-best': 8 };
-export const addAffection = (a, delta) => Math.min(1000, Math.max(0, a + delta));
+export const addAffection = (a, delta) => Math.min(1000, Math.max(0, (Number.isFinite(a) ? a : 0) + delta));
 
 const L = (ja, en) => ({ ja, en });
 export const LINES = {
   talking: { low: [L('こんにちは。始めましょう。', 'Hello. Shall we begin?'), L('準備はいいですか？', 'Ready?')], high: [L('おかえり。今日もやろうね。', 'Welcome back. Let us go again.'), L('待ってたよ。', 'I was waiting for you.')] },
-  happy: { low: [L('正解です。', 'Correct.'), L('いいですね。', 'Nice.')], high: [L('やったね！', 'You got it!'), L('さすが、いい調子。', 'Of course. Good pace.')] },
+  happy: { low: [L('正解です。', 'Correct.'), L('いいですね。', 'Nice.')], high: [L('やったね！', 'You got it!'), L('さすが、いい調子。', 'As expected. Good pace.')] },
   laughing: { low: [L('ふふ、完璧ですね。', 'Heh, perfect.'), L('すばらしいです。', 'Wonderful.')], high: [L('あはは、すごいじゃない！', 'Haha, impressive!'), L('もう、強いなあ。', 'Wow, you are strong.')] },
   cheering: { low: [L('よくできました！', 'Well done!'), L('その調子です！', 'Keep it up!')], high: [L('最高！誇らしいよ！', 'Amazing! I am proud!'), L('やるじゃない、すごい！', 'Look at you, fantastic!')] },
   surprised: { low: [L('えっ、そうですか。', 'Oh, is that so.'), L('おや。', 'Oh my.')], high: [L('えっ、本当に？', 'Eh, really?'), L('びっくりした！', 'You surprised me!')] },
@@ -33,7 +33,7 @@ export const LINES = {
   teacher_stand: { low: [L('姿勢を正して。', 'Sit up straight.'), L('授業を始めます。', 'Class begins.')], high: [L('今日も教えてあげる。', 'I will teach you again today.'), L('隣に座ってもいいよ。', 'You can sit next to me.')] },
   teacher_glasses: { low: [L('眼鏡、似合いますか？', 'Do the glasses suit me?'), L('よく見てくださいね。', 'Look closely.')], high: [L('眼鏡の私、好き？', 'Do you like me in glasses?'), L('ちゃんと私を見てね。', 'Keep your eyes on me.')] },
   teacher_pointer: { low: [L('ここがポイントです。', 'This is the key point.'), L('指し棒、使いますよ。', 'I will use the pointer.')], high: [L('ここ、よく聞いてね。', 'Listen closely here.'), L('間違えたらお仕置きだよ？', 'A mistake means a penalty, hm?')] },
-  teacher_wink: { low: [L('ふふ、内緒ですよ。', 'Hehe, our secret.'), L('よくできました。', 'Well done.')], high: [L('ご褒美が欲しい？', 'Want a reward?'), L('ふふ、いい子ね。', 'Hehe, good one.')] },
+  teacher_wink: { low: [L('ふふ、内緒ですよ。', 'Hehe, our secret.'), L('よくできました。', 'Well done.')], high: [L('ご褒美が欲しい？', 'Want a reward?'), L('ふふ、いい子ね。', 'Hehe, good boy/girl.')] },
   teacher_over_shoulder: { low: [L('どうしました？', 'What is it?'), L('見ていますよ。', 'I am watching.')], high: [L('ずっと見てるよ。', 'I am watching you.'), L('私に見とれてた？', 'Were you staring at me?')] },
   teacher_hands_behind_head: { low: [L('ちょっと休憩です。', 'A short break.'), L('伸びをしますね。', 'Stretching a bit.')], high: [L('疲れた？一緒に休もう。', 'Tired? Rest with me.'), L('ふふ、見すぎだよ。', 'Hehe, you are staring.')] },
   teacher_sultry: { low: [L('特別ですよ。', 'This is special.'), L('頑張りましたね。', 'You worked hard.')], high: [L('頑張ったご褒美、どう？', 'How about a reward?'), L('もっと頑張れる？', 'Can you try harder?')] },
@@ -76,6 +76,7 @@ export function react(ctx, event, data = {}, rand = Math.random) {
     case 'game-end': pose = data.newBest ? 'cheering' : data.score > 0 ? 'happy' : 'disappointed'; positive = !!data.newBest; break;
     default: pose = 'idle';
   }
+  // intended: she may switch into a mature pose by herself, even over the pose the chat LLM tagged
   if (positive && ctx.mature && tier >= 1 && rand() < SWITCH_P[tier]) pose = pick(MATURE.filter((m) => m.tier <= tier), rand).pose;
   const pool = LINES[pose]?.[tier <= 1 ? 'low' : 'high'];
   const line = CHAT.has(event) || !pool ? null : pick(pool, rand);

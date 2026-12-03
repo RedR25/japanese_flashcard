@@ -10,6 +10,11 @@ test('tierOf boundaries', () => {
   assert.deepEqual([0, 99, 100, 899, 900, 1000].map(tierOf), [0, 0, 1, 3, 4, 4]);
 });
 
+test('tierOf never goes below 0', () => {
+  assert.equal(tierOf(NaN), 0);
+  assert.equal(tierOf(-5), 0);
+});
+
 test('tierProgress', () => {
   assert.deepEqual(tierProgress(150), { tier: 1, name: 'Friendly', into: 50, span: 200 });
   assert.deepEqual(tierProgress(1000), { tier: 4, name: 'Devoted', into: 100, span: null });
@@ -19,6 +24,7 @@ test('addAffection clamps', () => {
   assert.equal(addAffection(995, 10), 1000);
   assert.equal(addAffection(3, -10), 0);
   assert.equal(addAffection(10, 5), 15);
+  assert.equal(addAffection(undefined, 5), 5);
 });
 
 test('wrong: low tiers angry only on a miss run, high tiers stay encouraging', () => {
@@ -40,6 +46,15 @@ test('spontaneous mature switch picks an unlocked pose', () => {
   const m = MATURE.find((x) => x.pose === r.pose);
   assert.ok(m && m.tier <= 2);
   assert.equal(r.priority, 2);
+});
+
+test('mature switch works at the tier-1 boundary', () => {
+  const m = MATURE.find((x) => x.pose === react(ctx({ tier: 1, mature: true }), 'correct', {}, () => 0).pose);
+  assert.equal(m?.tier, 1);
+});
+
+test('locked-out user cannot get a mature tag via chat', () => {
+  assert.equal(react(ctx({ tier: 4 }), 'chat-reply', { tag: 'teacher_sultry', length: 5 }, () => 0.99).pose, 'talking');
 });
 
 test('never mature on wrong', () => {
