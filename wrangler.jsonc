@@ -7,7 +7,7 @@
   "routes": [{ "pattern": "tomoling.com", "custom_domain": true }],
   "main": "worker/index.js",
   "compatibility_date": "2025-11-01",
-  "assets": { "directory": "./dist" },
+  "assets": { "directory": "./dist", "binding": "ASSETS" }, // ASSETS: the worker fetches dist/404.html for unknown paths
   "vars": { "API_ORIGIN": "https://moji-api-production.up.railway.app" },
   "workers_dev": false,
   "preview_urls": false,

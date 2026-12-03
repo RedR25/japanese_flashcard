@@ -2,3 +2,17 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+
+# Vite's hashed bundles never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The 404 page at its own address (the worker serves it with status 404 everywhere else).
+/404
+  X-Robots-Tag: noindex
+/404.html
+  X-Robots-Tag: noindex
+
+# A learn page's Markdown twin (seo/build.js) points search engines at the HTML page as the copy to index.
+/learn/:slug/index.md
+  Link: <https://tomoling.com/learn/:slug/>; rel="canonical"
