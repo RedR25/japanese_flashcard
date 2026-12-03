@@ -16,3 +16,10 @@
 # A learn page's Markdown twin (seo/build.js) points search engines at the HTML page as the copy to index.
 /learn/:slug/index.md
   Link: <https://tomoling.com/learn/:slug/>; rel="canonical"
+  Content-Type: text/markdown; charset=utf-8
+
+# Cloudflare serves .txt/.md without a charset; these hold Japanese/Chinese, so say UTF-8 or clients may garble them.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
