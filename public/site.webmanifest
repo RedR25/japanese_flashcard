@@ -1,0 +1,14 @@
+{
+  "name": "Tomoling",
+  "short_name": "Tomoling",
+  "description": "Flashcards and games for hiragana, katakana, Chinese radicals, JLPT N5 and HSK 1 vocabulary.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "icons": [
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

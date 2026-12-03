@@ -82,7 +82,9 @@ export default function App() {
   useEffect(() => { if (deck) save('moji.last', deck.id); }, [deck]); // the dashboard's "Continue" deck
 
   let page;
-  if (account.enabled && !account.ready) { // wait for /api/me so members don't see the landing page flash first
+  // Probable members and deep links wait for /api/me so members don't see the landing page flash first (index.html hid
+  // the prerendered landing for them). Anyone else gets the landing straight away, the same as the prerender.
+  if (account.enabled && !account.ready && (account.likelyMember || route.length)) {
     page = <main className="grid min-h-screen place-items-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></main>;
   } else if (!member) {
     page = deck || vocab || play || range || admin || settings ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;

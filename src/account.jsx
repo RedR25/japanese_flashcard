@@ -62,10 +62,19 @@ function useTurnstile(open) {
   return { box, token, spend };
 }
 
+// "Probably a member": set while this browser's account is approved, cleared on sign-out or a 401 (not on a network
+// error). index.html hides the prerendered landing page before first paint when it's set, and App shows its spinner
+// instead of the landing while /api/me loads, so members never see the landing flash first.
+const MEMBER = 'moji.member';
+const hint = (on) => {
+  try { if (on) localStorage.setItem(MEMBER, '1'); else localStorage.removeItem(MEMBER); } catch { /* storage blocked: no hint */ }
+};
+
 // Signed out: progress lives in localStorage only. Signed in: merged with the account, then synced on every change.
 export function useAccount(known, replaceKnown) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const [likelyMember] = useState(() => { try { return localStorage.getItem(MEMBER) !== null; } catch { return false; } });
   const [sync, setSync] = useState('idle'); // idle | saving | saved | error
   const [notice, setNotice] = useState(null);
   const synced = useRef(null);
@@ -76,14 +85,16 @@ export function useAccount(known, replaceKnown) {
     synced.current = [...r.known].sort().join();
     replaceKnown((local) => new Set([...local, ...r.known]));
     setUser({ ...r.user, pendingCount: r.pendingCount });
+    hint(r.user.status === 'approved' || r.user.isAdmin);
   }, [replaceKnown]);
+  const signedOut = useCallback(() => { hint(false); setUser(null); }, []);
 
-  const refresh = useCallback(() => api('/me').then(adopt).catch((e) => { if (e.status === 401) setUser(null); }), [adopt]);
+  const refresh = useCallback(() => api('/me').then(adopt).catch((e) => { if (e.status === 401) signedOut(); }), [adopt, signedOut]);
 
   useEffect(() => {
     // 401 = signed out; no backend = local-only mode
-    api('/me').then(adopt).catch(() => {}).finally(() => setReady(true));
-  }, [adopt]);
+    api('/me').then(adopt).catch((e) => { if (e.status === 401) signedOut(); }).finally(() => setReady(true));
+  }, [adopt, signedOut]);
 
   useEffect(() => {
     if (!approved) return;
@@ -93,10 +104,10 @@ export function useAccount(known, replaceKnown) {
     const t = setTimeout(() => {
       api('/progress', { known: ids }, 'PUT')
         .then(() => { synced.current = ids.join(); setSync('saved'); })
-        .catch((e) => { setSync('error'); if (e.status === 401) setUser(null); else if (e.status === 403) refresh(); });
+        .catch((e) => { setSync('error'); if (e.status === 401) signedOut(); else if (e.status === 403) refresh(); });
     }, 800);
     return () => clearTimeout(t);
-  }, [known, approved, refresh]);
+  }, [known, approved, refresh, signedOut]);
 
   useEffect(() => {
     if (!notice) return;
@@ -116,13 +127,13 @@ export function useAccount(known, replaceKnown) {
 
   const signOut = async () => {
     await api('/auth/logout', {}).catch(() => {});
-    setUser(null);
+    signedOut();
     setSync('idle');
     replaceKnown(() => new Set()); // don't leave this account's progress on a shared device
     setNotice('Signed out');
   };
 
-  return { ready, user, approved, sync, notice, authenticate, signOut, refresh, enabled: Boolean(CLIENT_ID) };
+  return { ready, likelyMember, user, approved, sync, notice, authenticate, signOut, refresh, enabled: Boolean(CLIENT_ID) };
 }
 
 const GoogleG = () => (

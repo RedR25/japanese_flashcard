@@ -115,6 +115,9 @@
 @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
 
 body { @apply bg-paper text-ink font-sans antialiased; }
+/* The landing page prerendered into #root (seo/build.js), hidden before first paint for deep links and probable
+   members (index.html's boot script sets data-boot), who see the app's spinner instead. */
+[data-boot=app] [data-prerender] { display: none; }
 /* The page scrollbar is drawn by <Scrollbar> in App.jsx. */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
