@@ -48,6 +48,7 @@ p { max-width: 44rem; }
 .cards span { color: var(--muted); font-size: .9rem; }
 
 .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }
+.scroll:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
 caption { padding: .75rem 1rem; color: var(--muted); font-size: .85rem; text-align: left; }
 th, td { padding: .55rem 1rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }

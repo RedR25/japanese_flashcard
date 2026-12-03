@@ -125,7 +125,8 @@ const cell = (c, { lang }, head) => {
   const l = lang ? ` lang="${lang}"` : '';
   return Array.isArray(c) ? `${open} class="k"><span${l}>${esc(c[0])}</span><small>${esc(c[1])}</small>${close}` : `${open}${l}>${esc(c)}${close}`;
 };
-const table = (t) => `<div class="scroll"><table>
+// The wrapper scrolls wide tables sideways, so it's a focusable, named region for keyboard and screen reader users.
+const table = (t) => `<div class="scroll" tabindex="0" role="region" aria-label="${esc(t.caption)}"><table>
 <caption>${esc(t.caption)}</caption>
 <thead><tr>${t.cols.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead>
 <tbody>
