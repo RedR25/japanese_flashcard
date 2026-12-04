@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MATURE, SPECIALS, tierProgress } from './companion/logic.js';
 
 // GET without a body, PATCH with one; every non-GET needs a JSON body (server 415s otherwise), so DELETE passes {}
 const call = async (path, body, method = body === undefined ? 'GET' : 'PATCH') => {
@@ -23,7 +24,10 @@ const ACTIONS = {
 
 const NAME_RE = /^(teacher|pinup)_[a-z_]{1,32}$/;
 const MAX_BYTES = 2 * 1024 * 1024;
-const NAMES = 'teacher_stand teacher_glasses teacher_pointer teacher_wink teacher_over_shoulder teacher_hands_behind_head teacher_sultry pinup_skirt_lift pinup_cleavage pinup_bent_over';
+const SLOTS = [...MATURE.map(({ pose, tier }) => ({ name: pose, tier, kind: 'Pose' })), ...SPECIALS.map((s) => ({ ...s, kind: 'Reward' }))];
+const SLOT_NAMES = new Set(SLOTS.map((s) => s.name));
+const badFile = (f) => !['image/webp', 'image/png'].includes(f.type) ? 'not webp/png' : f.size > MAX_BYTES ? 'over 2 MB' : null;
+const btn = 'h-9 rounded-full border border-fg/10 px-4 text-sm font-semibold transition disabled:opacity-60';
 const chip = (on) => `rounded-full border px-3.5 py-1.5 text-sm transition disabled:opacity-50 ${on ? 'border-seal bg-seal/10 text-ink' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
 const toB64 = (file) => new Promise((resolve, reject) => {
   const r = new FileReader();
@@ -32,20 +36,35 @@ const toB64 = (file) => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
+const pretty = (n) => n.replace(/_/g, ' ');
+
 function Assets() {
   const [assets, setAssets] = useState(null);
   const [status, setStatus] = useState([]);
   const [working, setWorking] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(() => new Set());
+  const [errs, setErrs] = useState({});
   const [error, setError] = useState(null);
   const load = () => call('/admin/companion/assets').then((r) => setAssets(r.assets)).catch(() => setError('Couldn’t load images.'));
   useEffect(() => { load(); }, []);
 
-  const remove = async (name) => {
-    setError(null); setDeleting(true);
-    try { await call(`/admin/companion/assets/${encodeURIComponent(name)}`, {}, 'DELETE'); } catch (e) { setError(`Couldn’t delete ${name}: ${e.message}`); }
+  // per-slot busy + inline error around one server call, then reload
+  const run = async (name, fn) => {
+    setErrs((x) => ({ ...x, [name]: null })); setBusy((b) => new Set(b).add(name));
+    try { await fn(); } catch (e) { setErrs((x) => ({ ...x, [name]: e.message })); }
     await load();
-    setDeleting(false);
+    setBusy((b) => { const n = new Set(b); n.delete(name); return n; });
+  };
+
+  const remove = (name) => confirm(`Delete ${pretty(name)}?`) && run(name, () => call(`/admin/companion/assets/${encodeURIComponent(name)}`, {}, 'DELETE'));
+
+  const uploadOne = (name) => (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const bad = badFile(f);
+    if (bad) return setErrs((x) => ({ ...x, [name]: `${f.name}: ${bad}` }));
+    run(name, async () => call(`/admin/companion/assets/${name}`, { mime: f.type, data: await toB64(f) }, 'PUT'));
   };
 
   const upload = async (e) => {
@@ -56,7 +75,7 @@ function Assets() {
     const log = (line) => setStatus((l) => [...l, line]);
     for (const f of files) {
       const name = f.name.replace(/\.[^.]+$/, '');
-      const bad = !NAME_RE.test(name) ? 'bad name' : !['image/webp', 'image/png'].includes(f.type) ? 'not webp/png' : f.size > MAX_BYTES ? 'over 2 MB' : null;
+      const bad = !NAME_RE.test(name) ? 'bad name' : badFile(f);
       if (bad) { log(`Skipped ${f.name}: ${bad}`); continue; }
       try {
         await call(`/admin/companion/assets/${name}`, { mime: f.type, data: await toB64(f) }, 'PUT');
@@ -67,22 +86,65 @@ function Assets() {
     load();
   };
 
+  const byName = new Map(assets?.map((a) => [a.name, a]));
+  const extra = assets?.filter((a) => !SLOT_NAMES.has(a.name)) ?? [];
+
   return (
     <section className="mt-10">
-      <h2 className="text-xl font-semibold tracking-tight">Companion images</h2>
-      <p className="mt-1.5 text-xs text-muted">Names: {NAMES}. Served only to users with Avatar + 18+ who opted in themselves.</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">Makoto’s images</h2>
+        {assets && <span className="text-xs text-muted">{SLOTS.filter((s) => byName.has(s.name)).length} of {SLOTS.length} uploaded</span>}
+      </div>
+      <p className="mt-1.5 text-xs text-muted">Served only to users with Avatar + 18+ who opted in themselves.</p>
       {error && <p role="alert" className="mt-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error}</p>}
-      <ul className="mt-4 space-y-2">
-        {assets && !assets.length && <li className="rounded-3xl border border-fg/10 bg-fg/[0.03] p-8 text-center text-sm text-muted">No images uploaded.</li>}
-        {assets?.map((a) => (
-          <li key={a.name} className="flex items-center gap-3 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4">
-            <div className="min-w-0 flex-1 truncate text-sm font-medium">{a.name}</div>
-            <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB</div>
-            <button onClick={() => remove(a.name)} disabled={working || deleting} className="h-9 rounded-full border border-fg/10 px-4 text-sm font-semibold text-seal transition hover:bg-seal/10 disabled:opacity-60">Delete</button>
-          </li>
-        ))}
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {SLOTS.map((s) => {
+          const a = byName.get(s.name);
+          const off = busy.has(s.name) || working;
+          return (
+            <li key={s.name} className="flex flex-col gap-2 rounded-3xl border border-fg/10 bg-fg/[0.03] p-3">
+              <div className="grid aspect-[683/1024] place-items-center overflow-hidden rounded-2xl bg-fg/[0.05]">
+                {a ? <img src={`/api/admin/companion/assets/${s.name}?v=${encodeURIComponent(a.updated_at)}`} alt={pretty(s.name)} loading="lazy" className="h-full w-full object-cover" />
+                  : assets ? <span className="grid h-full w-full place-items-center rounded-2xl border border-dashed border-fg/20 text-xs text-muted">Missing</span>
+                    : <span className="h-full w-full animate-pulse" />}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">{pretty(s.name)}</div>
+                <div className="text-xs text-muted">{s.kind} · tier {s.tier}</div>
+                {a && <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB · {new Date(a.updated_at).toLocaleDateString()}</div>}
+              </div>
+              {errs[s.name] && <p role="alert" className="text-xs text-seal">{errs[s.name]}</p>}
+              <div className="mt-auto flex gap-2">
+                <label className={`${btn} inline-flex cursor-pointer items-center text-ink focus-within:ring-2 focus-within:ring-seal hover:bg-fg/[0.05] ${off || !assets ? 'pointer-events-none opacity-60' : ''}`}>
+                  <input type="file" aria-label={`Upload ${s.name}`} accept="image/webp,image/png" onChange={uploadOne(s.name)} disabled={off || !assets} className="sr-only" />
+                  {a ? 'Replace' : 'Upload'}
+                </label>
+                {a && <button type="button" onClick={() => remove(s.name)} disabled={off} aria-label={`Delete ${s.name}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      <input type="file" aria-label="Upload companion images" multiple accept="image/webp,image/png" onChange={upload} disabled={working} className="mt-4 block text-sm text-muted disabled:opacity-60" />
+      {extra.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-medium">Other uploads</h3>
+          <ul className="mt-2 space-y-2">
+            {extra.map((a) => (
+              <li key={a.name} className="rounded-3xl border border-fg/10 bg-fg/[0.03] p-3">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1 truncate text-sm font-medium">{a.name}</div>
+                  <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB</div>
+                  <button type="button" onClick={() => remove(a.name)} disabled={busy.has(a.name) || working} aria-label={`Delete ${a.name}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>
+                </div>
+                {errs[a.name] && <p role="alert" className="mt-1 text-xs text-seal">{errs[a.name]}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <label className="mt-4 block text-xs text-muted">Upload several (files named after the slots)
+        <input type="file" aria-label="Upload several companion images" multiple accept="image/webp,image/png" onChange={upload} disabled={working} className="mt-1 block text-sm disabled:opacity-60" />
+      </label>
       {status.length > 0 && <ul className="mt-3 space-y-1 text-xs text-muted" aria-live="polite">{status.map((l, i) => <li key={i}>{l}</li>)}</ul>}
     </section>
   );
@@ -141,7 +203,7 @@ export default function Admin({ account }) {
   const rows = users?.filter((u) => u.status === tab) ?? [];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-semibold tracking-tight">Manage access</h1>
       <p className="mt-1.5 text-sm text-muted">Only approved people get into Tomoling.</p>
 
@@ -170,15 +232,22 @@ export default function Admin({ account }) {
             <div className="min-w-0 flex-1 basis-40">
               <div className="truncate text-sm font-medium">{u.name || u.email}</div>
               <div className="truncate text-xs text-muted">{u.name && `${u.email} · `}{new Date(u.created_at).toLocaleDateString()}</div>
+              {tab === 'approved' && u.companion && (
+                <div className="truncate text-xs text-muted">
+                  {tierProgress(u.affection ?? 0).name} · {u.affection ?? 0}
+                  {u.nsfw && <> · {u.mature ? <span className="text-seal">18+ on</span> : '18+ not opted in'}</>}
+                </div>
+              )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {ACTIONS[tab].map(([label, next, cls]) => (
                 <button key={label} onClick={() => setStatus(u, next)} disabled={busy.has(u.id)}
                   className={`h-9 rounded-full px-4 text-sm font-semibold transition disabled:opacity-60 ${cls}`}>{label}</button>
               ))}
               {tab === 'approved' && <>
-                <button type="button" onClick={() => setFlag(u, 'companion', !u.companion)} disabled={busy.has(u.id)} aria-pressed={!!u.companion} className={chip(u.companion)}>Avatar</button>
-                <button type="button" onClick={() => setFlag(u, 'nsfw', !u.nsfw)} disabled={busy.has(u.id) || !u.companion} aria-pressed={!!u.nsfw} className={chip(u.nsfw)}>18+</button>
+                <button type="button" onClick={() => setFlag(u, 'chat', !u.chat)} disabled={busy.has(u.id)} aria-pressed={!!u.chat} title="Chatbot. Without it they have just the app." className={chip(u.chat)}>Chat</button>
+                <button type="button" onClick={() => setFlag(u, 'companion', !u.companion)} disabled={busy.has(u.id)} aria-pressed={!!u.companion} title="Makoto, the study companion." className={chip(u.companion)}>Avatar</button>
+                <button type="button" onClick={() => setFlag(u, 'nsfw', !u.nsfw)} disabled={busy.has(u.id) || !u.companion} aria-pressed={!!u.nsfw} title="Mature poses and rewards. They must also opt in themselves." className={chip(u.nsfw)}>18+</button>
               </>}
             </div>
           </li>
