@@ -82,6 +82,8 @@
    (Companion.jsx applies both motion-safe only). */
 @keyframes companion-bounce { from { transform: scale(0.97); } 55% { transform: scale(1.015); } }
 @keyframes companion-pop { from { opacity: 0; transform: translate(-12%, 14%) scale(0.92); } }
+/* Where her stage shows (Study, lg up) the cut-in would double her; the stage's own dialogue carries the line. */
+@media (min-width: 1024px) { body:has(.companion-stage) .companion-popup { display: none; } }
 
 /* Word Range: points float up from the crosshair (just fade with reduced motion) */
 @keyframes range-pop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -36px); } }

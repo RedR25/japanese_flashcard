@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { MOOD_REST, POSES, SPECIALS, allowedTags, tierOf } from './logic.js';
-import { configure, dismissSpecial, emit, saveCompanion, useCompanion } from './store.js';
+import { configure, dismissPopup, dismissSpecial, emit, saveCompanion, useCompanion } from './store.js';
 
 const CASUAL = new Set(POSES);
 // Mature poses and rewards come from the gated asset route, so they're only asked for once the account opted in;
@@ -23,11 +23,11 @@ const place = ([x, y, w, h]) => ({
 });
 
 // The current pose inside one crop box. A span, so it's valid inside a button; position and display come from className.
-function Crop({ box, bounce, className = '', style, children }) {
+function Crop({ box, bounce, className = '', style, onClick, children }) {
   const pose = useCompanion((s) => s.pose);
   const mature = useCompanion((s) => s.mature);
   return (
-    <span aria-hidden className={`overflow-hidden ${className}`} style={{ aspectRatio: `${box[2]} / ${box[3]}`, ...style }}>
+    <span aria-hidden onClick={onClick} className={`overflow-hidden ${className}`} style={{ aspectRatio: `${box[2]} / ${box[3]}`, ...style }}>
       <img key={pose} src={src(pose, mature)} alt="" onError={fallback} style={place(box)}
         className={`absolute ${bounce ? 'motion-safe:animate-[companion-bounce_380ms_cubic-bezier(.2,.8,.2,1)]' : ''}`} />
       {children}
@@ -100,20 +100,22 @@ export function CompanionStage() {
   const line = useCompanion((s) => s.line);
   if (!enabled) return null;
   return (
-    <Crop box={STAGE} bounce className="relative hidden shrink-0 self-end lg:block lg:w-[17rem] xl:w-[24rem] 2xl:w-[27rem]">
+    <Crop box={STAGE} bounce className="companion-stage relative hidden shrink-0 self-end lg:block lg:w-[17rem] xl:w-[24rem] 2xl:w-[27rem]">
       {line && <Dialogue line={line} />}
     </Crop>
   );
 }
 
-// The corner cut-in for the big moments, on every page. Below the chat button (z-40) and never takes a click.
+// The corner cut-in for the big moments, on every page but a Study page that shows her stage (index.css). Below the
+// chat button (z-40). On phones it covers the card's buttons, so it takes taps there (a tap dismisses it) instead of
+// letting them through to a button you can't see; from sm up it never takes a click. Her line is announced by the host.
 export function CompanionPopup() {
   const on = useCompanion((s) => s.enabled && s.popup);
   const line = useCompanion((s) => s.line);
   if (!on) return null;
   return (
     <Crop box={CLOSE} style={{ width: `min(70vw, 30rem, calc(64vh * ${CLOSE[2]} / ${CLOSE[3]}))` }}
-      className="pointer-events-none fixed bottom-0 left-0 z-30 origin-bottom-left motion-safe:animate-[companion-pop_420ms_cubic-bezier(.2,.8,.2,1)]">
+      onClick={dismissPopup} className="companion-popup pointer-events-auto fixed bottom-0 left-0 z-30 origin-bottom-left motion-safe:animate-[companion-pop_420ms_cubic-bezier(.2,.8,.2,1)] sm:pointer-events-none">
       {line && <Dialogue line={line} />}
     </Crop>
   );

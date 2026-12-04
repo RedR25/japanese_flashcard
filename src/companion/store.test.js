@@ -2,7 +2,7 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MATURE, MOOD_REST } from './logic.js';
-import { LANGS, configure, emit, peek, setLang } from './store.js';
+import { LANGS, configure, dismissPopup, emit, peek, setLang } from './store.js';
 
 mock.timers.enable({ apis: ['setTimeout'] });
 let n = 0; // a new owner per call, so configure takes the affection given
@@ -38,6 +38,7 @@ test('mood: she rests in MOOD_REST between reactions; disabling clears it all', 
   assert.equal(peek().mood, true);
   assert.equal(peek().popup, true);
   assert.ok(MATURE.some((m) => m.pose === peek().pose), peek().pose);
+  const { line, pose } = peek(); dismissPopup(); assert.deepEqual([peek().popup, peek().line, peek().pose], [false, line, pose]); // a tap hides only the cut-in
   mock.timers.tick(6500); // a mood start lasts 6.5 s
   assert.deepEqual([peek().pose, peek().line, peek().popup, peek().mood], [MOOD_REST, null, false, true]);
 

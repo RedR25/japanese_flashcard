@@ -81,6 +81,7 @@ export function emit(event, data) {
 }
 
 export const dismissSpecial = () => set({ special: null, specialLine: null });
+export const dismissPopup = () => set({ popup: false });
 
 // JSON PUT like account.jsx's api(); throws on a non-2xx answer.
 export async function saveCompanion(body) {
