@@ -101,7 +101,7 @@ function situation(event, ctx, data, milestone) {
     case 'greet': { const h = data.hour; return !Number.isInteger(h) || h < 0 || h > 23 ? null : h >= 5 && h <= 10 ? 'morning' : h <= 17 && h >= 11 ? 'day' : h >= 18 && h <= 22 ? 'evening' : 'night'; }
     case 'correct': return milestone ? 'streak' : ctx.comeback ? 'comeback' : null;
     case 'idle-long': return 'idle';
-    case 'session-done': return data.misses === 0 && data.total > 0 ? 'perfect' : 'done';
+    case 'session-done': return !(data.total > 1) ? null : data.misses === 0 ? 'perfect' : 'done'; // no "1 cards"
     case 'chapter-learned': return 'chapter';
     case 'game-end': return data.newBest ? 'best' : data.score > 0 ? 'score' : 'zero';
     default: return null;
@@ -171,7 +171,8 @@ export function react(ctx, event, data = {}, rand = Math.random) {
   } else if (positive && unlocked.length && rand() < SWITCH_P[tier]) {
     // intended: she may switch into a mature pose by herself, even over the pose the chat LLM tagged
     pose = wpick(flirty, last, rand);
-    if (rewards.length && !end) { mood = started = true; line = pick(MOOD_LINES.start, rand); } // tier 1 has no reward yet: one-off pose
+    // tier 1 has no reward yet: one-off pose. Not on greet: "you've been doing so well" needs something done first.
+    if (rewards.length && !end && event !== 'greet') { mood = started = true; line = pick(MOOD_LINES.start, rand); }
   }
   if ((perfect || event === 'chapter-learned') && !special && rewards.length) {
     special = pick(rewards, rand).name;

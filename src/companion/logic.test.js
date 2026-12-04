@@ -78,8 +78,15 @@ test('tier 2 + grant: mood starts on correct', () => {
   assert.ok(tierOfPose(r.pose) <= 2);
 });
 
-test('the mood never starts on a lesson end', () => {
+test('the mood never starts on a greet or a lesson end', () => {
   assert.equal(react(grant({ tier: 2 }), 'session-done', { total: 5, misses: 0 }, () => 0).mood, false);
+  const g = react(grant({ tier: 3 }), 'greet', { hour: 9 }, () => 0);
+  assert.equal(g.mood, false);
+  assert.ok(!inLines(MOOD_LINES.start, g.line));
+});
+
+test('a one-card session gets no "{total} cards" line', () => {
+  for (const l of draws(100, (r) => react(ctx(), 'session-done', { total: 1, misses: 0 }, r).line)) assert.ok(!/\b1 cards/.test(l?.en ?? ''), l?.en);
 });
 
 test('in the mood', () => {
