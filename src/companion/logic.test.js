@@ -1,10 +1,15 @@
 // Run: node --test src/companion/logic.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, MATURE, POSES, addAffection, allowedTags, parseTag, react, tierOf, tierProgress } from './logic.js';
+import { LINES, MATURE, MOOD_LINES, MOOD_REST, POSES, SPECIALS, addAffection, allowedTags, parseTag, react, tierOf, tierProgress } from './logic.js';
 
 const ctx = (o = {}) => ({ tier: 0, mature: false, streak: 0, missRun: 0, ...o });
 const matureNames = MATURE.map((m) => m.pose);
+const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const draws = (n, f) => { const r = mulberry32(7); return Array.from({ length: n }, () => f(r)); };
+const inLines = (pool, line) => pool.some((l) => l.en === line?.en);
+const grant = (o = {}) => ctx({ mature: true, ...o });
+const tierOfPose = (p) => MATURE.find((m) => m.pose === p)?.tier;
 
 test('tierOf boundaries', () => {
   assert.deepEqual([0, 99, 100, 899, 900, 1000].map(tierOf), [0, 0, 1, 3, 4, 4]);
@@ -27,88 +32,133 @@ test('addAffection clamps', () => {
   assert.equal(addAffection(undefined, 5), 5);
 });
 
-test('wrong: low tiers angry only on a miss run, high tiers stay encouraging', () => {
-  assert.equal(react(ctx({ missRun: 3 }), 'wrong').pose, 'angry');
-  assert.equal(react(ctx({ missRun: 1 }), 'wrong').pose, 'disappointed');
-  for (const r of [0, 0.3, 0.6, 0.99]) {
-    const p = react(ctx({ tier: 3, missRun: 5 }), 'wrong', {}, () => r).pose;
-    assert.ok(['embarrassed', 'thinking'].includes(p));
-  }
-});
-
-test('mature is gated by grant and tier', () => {
-  assert.ok(!matureNames.includes(react(ctx({ tier: 4 }), 'correct', {}, () => 0).pose));
-  assert.ok(!matureNames.includes(react(ctx({ mature: true }), 'correct', {}, () => 0).pose));
-});
-
-test('spontaneous mature switch picks an unlocked pose', () => {
-  const r = react(ctx({ tier: 2, mature: true, streak: 1 }), 'correct', {}, () => 0);
-  const m = MATURE.find((x) => x.pose === r.pose);
-  assert.ok(m && m.tier <= 2);
-  assert.equal(r.priority, 2);
-});
-
-test('mature switch works at the tier-1 boundary', () => {
-  const m = MATURE.find((x) => x.pose === react(ctx({ tier: 1, mature: true }), 'correct', {}, () => 0).pose);
-  assert.equal(m?.tier, 1);
-});
-
-test('locked-out user cannot get a mature tag via chat', () => {
-  assert.equal(react(ctx({ tier: 4 }), 'chat-reply', { tag: 'teacher_sultry', length: 5 }, () => 0.99).pose, 'talking');
-});
-
-test('never mature on wrong', () => {
-  assert.ok(!matureNames.includes(react(ctx({ tier: 4, mature: true }), 'wrong', {}, () => 0).pose));
-});
-
-test('streak milestone cheers and gains 3', () => {
-  const r = react(ctx({ streak: 5 }), 'correct');
-  assert.equal(r.pose, 'cheering');
-  assert.equal(r.gain, 3);
-  assert.equal(react(ctx({ streak: 4 }), 'correct').gain, 1);
-});
-
-test('special needs a perfect session (or chapter), grant and tier 2', () => {
-  const ok = ctx({ tier: 2, mature: true });
-  assert.equal(react(ok, 'session-done', { total: 20, misses: 0 }, () => 0.99).special, 'pinup_cleavage');
-  assert.equal(react(ok, 'session-done', { total: 20, misses: 0 }, () => 0.99).gain, 15);
-  assert.equal(react(ok, 'session-done', { total: 19, misses: 0 }).special, null);
-  assert.equal(react(ok, 'session-done', { total: 20, misses: 1 }).special, null);
-  assert.equal(react({ ...ok, mature: false }, 'session-done', { total: 20, misses: 0 }).special, null);
-  assert.equal(react({ ...ok, tier: 1 }, 'session-done', { total: 20, misses: 0 }).special, null);
-  assert.equal(react(ok, 'chapter-learned', {}, () => 0.99).special, 'pinup_cleavage');
-  assert.equal(react(ok, 'correct').special, null);
-});
-
-test('chat-reply resolves the tag, has no line, clamps ms', () => {
-  const c = ctx({ tier: 2, mature: true });
-  assert.equal(react(c, 'chat-reply', { tag: 'teacher_sultry', length: 10 }, () => 0.99).pose, 'talking');
-  const r = react(c, 'chat-reply', { tag: 'surprised', length: 10000 }, () => 0.99);
-  assert.equal(r.pose, 'surprised');
-  assert.equal(r.ms, 9000);
-  assert.equal(r.line, null);
-  assert.equal(react(c, 'chat-reply', { tag: 'surprised', length: 100 }, () => 0.99).ms, 6600);
-});
-
-test('game-end and idle', () => {
-  assert.equal(react(ctx(), 'game-end', { score: 5, newBest: true }).gain, 8);
-  assert.equal(react(ctx(), 'game-end', { score: 0 }).pose, 'disappointed');
-  const i = react(ctx(), 'card');
-  assert.deepEqual([i.pose, i.line, i.ms, i.priority], ['idle', null, 0, 0]);
-});
-
-test('react does not mutate inputs', () => {
-  const c = Object.freeze(ctx({ tier: 3, mature: true })), d = Object.freeze({ total: 20, misses: 0 });
-  react(c, 'session-done', d, () => 0);
-});
-
-test('every non-idle pose has low and high lines', () => {
+test('every pose has 2 low + 2 high lines in ja, zh, en; mood lines too', () => {
   for (const p of [...POSES.filter((x) => x !== 'idle'), ...matureNames]) {
     for (const k of ['low', 'high']) {
       assert.ok(LINES[p][k].length >= 2, `${p}.${k}`);
-      assert.ok(LINES[p][k].every((l) => l.ja && l.en));
+      assert.ok(LINES[p][k].every((l) => l.ja && l.zh && l.en));
     }
   }
+  for (const [k, ls] of Object.entries(MOOD_LINES)) assert.ok(ls.length && ls.every((l) => l.ja && l.zh && l.en), k);
+});
+
+test('no repeat of the last pose', () => {
+  for (const r of [0, 0.5, 0.99]) assert.equal(react(ctx({ streak: 1, last: 'happy' }), 'correct', {}, () => r).pose, 'talking');
+});
+
+test('variety: correct and wrong vary at tier 2', () => {
+  for (const [ev, c] of [['correct', ctx({ tier: 2, streak: 1 })], ['wrong', ctx({ tier: 2, missRun: 1 })]]) {
+    assert.ok(new Set(draws(200, (r) => react(c, ev, {}, r).pose)).size >= 3, ev);
+  }
+});
+
+test('wrong: low tiers angry on a miss run', () => {
+  assert.equal(react(ctx({ missRun: 3 }), 'wrong', {}, () => 0).pose, 'angry');
+  assert.equal(react(ctx({ tier: 1, missRun: 4 }), 'wrong', {}, () => 0).pose, 'angry');
+});
+
+test('mature is gated by grant and tier', () => {
+  const evs = [['greet', {}], ['correct', {}], ['session-done', { total: 30, misses: 0 }]];
+  for (const [ev, d] of evs) for (const p of draws(200, (r) => react(ctx({ tier: 4, streak: 1 }), ev, d, r).pose)) assert.ok(!matureNames.includes(p));
+  for (const [ev, d] of evs) for (const p of draws(200, (r) => react(grant({ streak: 1 }), ev, d, r).pose)) assert.ok(!matureNames.includes(p));
+});
+
+test('tier 1 + grant: a one-off tier-1 mature pose, no mood', () => {
+  const r = react(grant({ tier: 1, streak: 1 }), 'correct', {}, () => 0);
+  assert.equal(tierOfPose(r.pose), 1);
+  assert.equal(r.mood, false);
+  assert.equal(r.priority, 2);
+});
+
+test('tier 2 + grant: mood starts on correct', () => {
+  const r = react(grant({ tier: 2, streak: 1 }), 'correct', {}, () => 0);
+  assert.equal(r.mood, true);
+  assert.ok(inLines(MOOD_LINES.start, r.line));
+  assert.deepEqual([r.priority, r.ms, r.pop], [5, 6500, true]);
+  assert.ok(tierOfPose(r.pose) <= 2);
+});
+
+test('the mood never starts on a lesson end', () => {
+  assert.equal(react(grant({ tier: 2 }), 'session-done', { total: 5, misses: 0 }, () => 0).mood, false);
+});
+
+test('in the mood', () => {
+  const c = grant({ tier: 3, mood: true, streak: 1 });
+  const k = react(c, 'card', {}, () => 0);
+  assert.deepEqual([k.pose, k.ms, k.priority, k.line, k.mood], [MOOD_REST, 0, 0, null, true]);
+  assert.ok(['teacher_stand', 'teacher_glasses', 'teacher_pointer'].includes(react(c, 'wrong', {}, () => 0).pose));
+  for (const r of draws(100, (g) => react(c, 'correct', {}, g))) {
+    assert.ok(tierOfPose(r.pose) <= 3);
+    assert.equal(r.mood, true);
+  }
+  const tease = react(c, 'correct', {}, () => 0);
+  assert.ok(inLines(MOOD_LINES.tease, tease.line));
+  assert.equal(react(c, 'correct', {}, () => 0.99).line.en.length > 0, true);
+});
+
+test('the mood ends on session-done and game-end', () => {
+  const c = grant({ tier: 3, mood: true });
+  const rewards = SPECIALS.filter((s) => s.tier <= 3).map((s) => s.name);
+  for (const [ev, d] of [['session-done', { total: 5, misses: 1 }], ['game-end', { score: 3 }]]) {
+    const r = react(c, ev, d, () => 0.5);
+    assert.ok(rewards.includes(r.special), ev);
+    assert.ok(inLines(MOOD_LINES.end, r.line), ev);
+    assert.deepEqual([r.mood, r.pop], [false, false]);
+  }
+});
+
+test('grant withdrawn mid-mood ends it', () => {
+  const r = react(ctx({ tier: 3, mature: false, mood: true, streak: 1 }), 'correct', {}, () => 0.99);
+  assert.equal(r.mood, false);
+  assert.ok(!matureNames.includes(r.pose));
+});
+
+test('rewards without a promise: perfect session, chapter', () => {
+  const ok = grant({ tier: 2 });
+  const r = react(ok, 'session-done', { total: 20, misses: 0 }, () => 0.99);
+  assert.equal(r.special, 'pinup_cleavage');
+  assert.ok(inLines(MOOD_LINES.reward, r.line));
+  assert.equal(r.gain, 15);
+  assert.equal(react(ok, 'session-done', { total: 19, misses: 0 }, () => 0.99).special, null);
+  assert.equal(react(ok, 'session-done', { total: 20, misses: 1 }, () => 0.99).special, null);
+  assert.equal(react({ ...ok, mature: false }, 'session-done', { total: 20, misses: 0 }, () => 0.99).special, null);
+  assert.equal(react({ ...ok, tier: 1 }, 'session-done', { total: 20, misses: 0 }, () => 0.99).special, null);
+  assert.ok(react(ok, 'chapter-learned', {}, () => 0.99).special);
+  assert.equal(react(ok, 'correct', {}, () => 0.99).special, null);
+});
+
+test('chat-reply resolves the tag, has no line, clamps ms', () => {
+  const c = ctx({ tier: 2 });
+  assert.equal(react(grant({ tier: 1 }), 'chat-reply', { tag: 'teacher_wink', length: 5 }, () => 0.99).pose, 'talking');
+  const r = react(c, 'chat-reply', { tag: 'surprised', length: 10000 }, () => 0.99);
+  assert.deepEqual([r.pose, r.ms, r.line], ['surprised', 9000, null]);
+  assert.equal(react(c, 'chat-reply', { tag: 'surprised', length: 100 }, () => 0.99).ms, 6600);
+});
+
+test('ambient and card are quiet', () => {
+  const a = react(ctx(), 'ambient', {}, () => 0.99);
+  assert.deepEqual([a.priority, a.line, a.ms], [0, null, 4000]);
+  const k = react(ctx(), 'card');
+  assert.deepEqual([k.pose, k.line, k.ms, k.priority], ['idle', null, 0, 0]);
+});
+
+test('streak milestone', () => {
+  const r = react(ctx({ streak: 5 }), 'correct', {}, () => 0.5);
+  assert.ok(['cheering', 'laughing', 'surprised'].includes(r.pose));
+  assert.deepEqual([r.gain, r.pop], [3, true]);
+  assert.equal(react(ctx({ streak: 4 }), 'correct').gain, 1);
+});
+
+test('game-end', () => {
+  assert.equal(react(ctx(), 'game-end', { score: 5, newBest: true }).gain, 8);
+  assert.equal(react(ctx(), 'game-end', { score: 5 }).gain, 2);
+  for (const p of draws(50, (r) => react(ctx(), 'game-end', { score: 0 }, r).pose)) assert.ok(['disappointed', 'confused', 'embarrassed'].includes(p));
+});
+
+test('react does not mutate inputs', () => {
+  const c = Object.freeze(grant({ tier: 3, mood: true })), d = Object.freeze({ total: 20, misses: 0 });
+  react(c, 'session-done', d, () => 0);
+  react(Object.freeze(grant({ tier: 3 })), 'correct', Object.freeze({}), () => 0);
 });
 
 test('allowedTags', () => {
