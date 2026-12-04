@@ -1,7 +1,7 @@
 // Run: node --test src/companion/logic.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, MATURE, MOOD_LINES, MOOD_REST, POSES, SPECIALS, addAffection, allowedTags, parseTag, react, tierOf, tierProgress } from './logic.js';
+import { EVENT_LINES, LINES, MATURE, MOOD_LINES, MOOD_REST, POSES, SPECIALS, addAffection, allowedTags, parseTag, react, tierOf, tierProgress } from './logic.js';
 
 const ctx = (o = {}) => ({ tier: 0, mature: false, streak: 0, missRun: 0, ...o });
 const matureNames = MATURE.map((m) => m.pose);
@@ -93,7 +93,8 @@ test('in the mood', () => {
   }
   const tease = react(c, 'correct', {}, () => 0);
   assert.ok(inLines(MOOD_LINES.tease, tease.line));
-  assert.equal(react(c, 'correct', {}, () => 0.99).line.en.length > 0, true);
+  const quiet = react(c, 'correct', {}, () => 0.99);
+  assert.ok(quiet.line && !inLines(MOOD_LINES.tease, quiet.line)); // no tease, so her pose line
 });
 
 test('the mood ends on session-done and game-end', () => {
@@ -103,6 +104,7 @@ test('the mood ends on session-done and game-end', () => {
     const r = react(c, ev, d, () => 0.5);
     assert.ok(rewards.includes(r.special), ev);
     assert.ok(inLines(MOOD_LINES.end, r.line), ev);
+    assert.ok(tierOfPose(r.pose) <= 3, ev);
     assert.deepEqual([r.mood, r.pop], [false, false]);
   }
 });
@@ -153,6 +155,45 @@ test('game-end', () => {
   assert.equal(react(ctx(), 'game-end', { score: 5, newBest: true }).gain, 8);
   assert.equal(react(ctx(), 'game-end', { score: 5 }).gain, 2);
   for (const p of draws(50, (r) => react(ctx(), 'game-end', { score: 0 }, r).pose)) assert.ok(['disappointed', 'confused', 'embarrassed'].includes(p));
+});
+
+test('situation lines are complete and placeholders match across languages', () => {
+  const ph = (t) => (t.match(/\{\w+\}/g) ?? []).sort().join();
+  for (const [k, d] of Object.entries(EVENT_LINES)) for (const l of [...d.low, ...d.high]) {
+    assert.ok(l.ja && l.zh && l.en, k);
+    assert.ok(ph(l.ja) === ph(l.zh) && ph(l.zh) === ph(l.en), `${k}: ${l.en}`);
+  }
+  assert.equal(MOOD_LINES.start.length, 5);
+  assert.ok(MOOD_LINES.start.some((l) => l.en === 'You have been doing so well. …Let me reward you.'));
+});
+
+test('greet follows the hour', () => {
+  assert.ok(inLines(EVENT_LINES.morning.low, react(ctx(), 'greet', { hour: 7 }, () => 0).line));
+  assert.ok(inLines(EVENT_LINES.night.high, react(ctx({ tier: 3 }), 'greet', { hour: 23 }, () => 0).line));
+  for (const h of [undefined, 24, -1, 7.5, '7']) assert.ok(inLines(LINES.talking.low, react(ctx(), 'greet', { hour: h }, () => 0).line), String(h));
+});
+
+test('situation lines carry the live numbers', () => {
+  const s = react(ctx({ streak: 5 }), 'correct', {}, () => 0).line;
+  assert.ok([s.ja, s.zh, s.en].every((t) => t.includes('5') && !t.includes('{')));
+  const b = react(ctx(), 'game-end', { score: 120, newBest: true }, () => 0).line;
+  assert.ok([b.ja, b.zh, b.en].every((t) => t.includes('120')));
+  for (const l of draws(100, (r) => react(ctx(), 'session-done', { total: 12, misses: 3 }, r).line)) {
+    assert.ok(!l.en.includes('{') && (!/cards/.test(l.en) || [l.ja, l.zh, l.en].every((t) => t.includes('12'))));
+  }
+  assert.ok(EVENT_LINES.streak.low[0].en.includes('{n}')); // tables stay untouched
+});
+
+test('no placeholder ever leaks', () => {
+  const evs = ['greet', 'card', 'ambient', 'idle-long', 'correct', 'wrong', 'session-done', 'chapter-learned', 'chat-sending', 'chat-reply', 'chat-error', 'game-end'];
+  const r = mulberry32(3);
+  for (let i = 0; i < 300; i++) {
+    const c = ctx({ tier: Math.floor(r() * 5), mature: r() < 0.5, mood: r() < 0.4, streak: [0, 1, 5, 10][Math.floor(r() * 4)], missRun: Math.floor(r() * 5), comeback: r() < 0.3 });
+    const d = { hour: Math.floor(r() * 24), total: Math.floor(r() * 40), misses: Math.floor(r() * 3), score: Math.floor(r() * 3) * 50, newBest: r() < 0.5, length: 50, tag: 'happy' };
+    const ev = evs[Math.floor(r() * evs.length)];
+    const l = react(c, ev, d, r).line;
+    if (l) assert.ok(![l.ja, l.zh, l.en].some((t) => t.includes('{')), `${ev}: ${l.en}`);
+  }
 });
 
 test('react does not mutate inputs', () => {
