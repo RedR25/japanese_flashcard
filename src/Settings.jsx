@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { tierProgress } from './companion/logic.js';
-import { saveCompanion, setShow, useCompanion } from './companion/store.js';
+import { saveCompanion, setLang, setShow, useCompanion } from './companion/store.js';
 
 // Swatch colours for the preview cards: [paper, card, accent, accent 2] per palette and mode, copied from index.css
 // (a preview has to show a look that isn't the current one, so it can't read the live tokens).
@@ -12,6 +12,7 @@ const SWATCH = {
 const ic = { size: 15, 'aria-hidden': true, className: 'text-muted' };
 const MODE = [['system', 'System', <Monitor {...ic} />], ['light', 'Light', <Sun {...ic} />], ['dark', 'Dark', <Moon {...ic} />]];
 const PALETTE = [['classic', 'Classic', 'The original: calm neutrals, coral accent.'], ['vibrant', 'Vibrant', 'Richer pinks and greens, a hint of colour in the surfaces.']];
+const SPEAKS = [['en', 'English'], ['ja', '日本語', 'ja'], ['zh', '中文', 'zh-Hans']]; // [store id, label, lang attribute]
 
 const card = (on) => `relative flex flex-col gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-seal bg-seal/10' : 'border-fg/10 bg-fg/[0.03] hover:border-fg/25'}`;
 const tick = <Check size={14} aria-hidden className="absolute right-3 top-3 text-seal" />;
@@ -46,7 +47,7 @@ function Toggle({ on, onChange, disabled, title, hint }) {
 
 // Makoto: "Show" is per device; the 18+ opt-in is saved on the account, and only offered once the admin granted it.
 function Companion({ account }) {
-  const { show, affection } = useCompanion();
+  const { show, affection, lang } = useCompanion();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const { name, into, span } = tierProgress(affection);
@@ -60,6 +61,18 @@ function Companion({ account }) {
     <section className="mt-5 grid gap-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
       <h2 className="text-sm font-semibold">Companion</h2>
       <Toggle on={show} onChange={setShow} title="Show Makoto" hint="Your study companion, beside the cards and in the chat." />
+      <div role="group" aria-label="Makoto speaks" className="grid gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">Makoto speaks</span>
+        <div className="grid grid-cols-3 gap-2">
+          {SPEAKS.map(([id, label, attr]) => (
+            <button key={id} aria-pressed={lang === id} onClick={() => setLang(id)} className={card(lang === id)}>
+              <span lang={attr} className="text-sm font-medium">{label}</span>
+              {lang === id && tick}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted">Her lines and chat replies. Japanese and Chinese come with English underneath. Saved on this device.</p>
+      </div>
       <div className="grid gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted">Affection</span>
         <div className="flex items-baseline justify-between text-sm">

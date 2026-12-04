@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Eye, EyeOff, MessageCircle, X } from 'lucide-react';
 import { TIER_NAMES, allowedTags, parseTag, tierOf } from './companion/logic.js';
-import { emit, useCompanion } from './companion/store.js';
-import { CompanionFace } from './companion/Companion';
+import { emit, peek, useCompanion } from './companion/store.js';
+import { CompanionBust, CompanionFace, Say } from './companion/Companion';
 
-// Floating study helper. The browser only talks to /api/chat; the OpenRouter key and system prompt live on the server.
-// With a lesson open it also sends that card or deck as text (lesson.js); the chip above the input switches that off.
+// Floating study helper, for accounts with chat switched on. The browser only talks to /api/chat; the OpenAI key and
+// system prompt live on the server. With a lesson open it also sends that card or deck as text (lesson.js); the chip
+// above the input switches that off.
 const HELLO = 'Hi! Ask me about kana, radicals, readings or example words. For example: “How do I tell シ and ツ apart?”';
+const HELLO_LINE = { ja: 'こんにちは！かな、部首、読み方、何でも聞いてね。', zh: '你好！假名、部首、读音，什么都可以问我哦。', en: 'Hi! Ask me anything: kana, radicals, readings.' };
 const ERRORS = {
+  403: 'Chat isn’t switched on for your account.',
   413: 'This chat got too long. Clear it and ask again.',
   429: 'Too many questions at once. Wait a minute and try again.',
   503: 'The study helper isn’t switched on yet.',
@@ -51,7 +54,8 @@ export default function Chat({ lesson }) {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: next.slice(-8), screen: share ? lesson?.text : undefined }), // recent turns are enough context, and keep the request small
+        // recent turns are enough context, and keep the request small; Makoto answers in the language picked in Settings
+        body: JSON.stringify({ messages: next.slice(-8), screen: share ? lesson?.text : undefined, lang: persona ? peek().lang : undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.reply) throw Object.assign(new Error('chat failed'), { status: res.status });
@@ -72,21 +76,22 @@ export default function Chat({ lesson }) {
       {open && (
         <section role="dialog" aria-label={makoto ? 'Chat with Makoto' : 'Study helper'} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           className="fixed bottom-24 right-4 z-40 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-fg/10 bg-pop shadow-2xl sm:right-6">
-          <header className="flex items-center gap-3 border-b border-fg/[0.06] px-5 py-4">
+          {/* With Makoto, her bust stands on the header's bottom border and the text lines up with her shoulders. */}
+          <header className={`flex gap-3 border-b border-fg/[0.06] px-5 ${makoto ? 'items-end bg-gradient-to-b from-seal/10 to-transparent pt-3' : 'items-center py-4'}`}>
             {makoto
-              ? <CompanionFace className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-seal to-flame" />
+              ? <CompanionBust className="w-24 shrink-0" />
               : <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>}
-            <div className="min-w-0 flex-1">
+            <div className={`min-w-0 flex-1 ${makoto ? 'pb-3' : ''}`}>
               <h2 className="text-sm font-semibold">{makoto ? 'Makoto' : 'Study helper'}</h2>
               <p className="truncate text-xs text-muted">{makoto ? TIER_NAMES[tier] : 'Kana, radicals and readings'}</p>
             </div>
             {msgs.length > 0 && (
-              <button onClick={() => { setMsgs([]); setError(null); }} className="rounded-full px-3 py-1 text-xs text-muted transition hover:bg-fg/5 hover:text-ink">Clear</button>
+              <button onClick={() => { setMsgs([]); setError(null); }} className={`rounded-full px-3 py-1 text-xs text-muted transition hover:bg-fg/5 hover:text-ink ${makoto ? 'mb-3' : ''}`}>Clear</button>
             )}
           </header>
 
           <div ref={list} className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 text-sm [scrollbar-width:thin]">
-            <Bubble>{HELLO}</Bubble>
+            <Bubble>{makoto ? <Say line={HELLO_LINE} /> : HELLO}</Bubble>
             {msgs.map((m, i) => <Bubble key={i} mine={m.role === 'user'}>{persona && m.role === 'assistant' ? strip(m.content) : m.content}</Bubble>)}
             {busy && (
               <Bubble>

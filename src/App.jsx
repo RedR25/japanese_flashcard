@@ -411,7 +411,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
   const [flipped, setFlipped] = useState(false);
   const [missed, setMissed] = useState(0);
   const [turn, setTurn] = useState(0); // remount key so the next card never animates its answer into view
-  const makoto = useCompanion((s) => s.enabled); // her stage takes the Keys panel's place on wide screens
+  const makoto = useCompanion((s) => s.enabled); // on wide screens she stands beside the card and the panels go below
 
   const unlearnedCards = deck.cards.filter((c) => !known.has(c.id));
   const restart = (cards) => {
@@ -468,48 +468,51 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
   const opt = (on) => `flex h-10 w-full items-center gap-2 rounded-xl border px-3 text-sm transition ${on ? 'border-seal/50 text-seal' : 'border-fg/10 text-muted hover:border-fg/25 hover:text-ink'}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-      <section className="flex flex-col items-center rounded-3xl border border-fg/[0.06] bg-fg/[0.02] px-4 py-6 sm:p-8">
-        <div className="mb-6 flex w-full max-w-md items-center gap-3 text-xs tabular-nums text-muted">
-          <Progress value={total - queue.length} total={total} />
-          <span className="shrink-0">{total - queue.length}/{total}</span>
-        </div>
-
-        {card ? (
-          <>
-            <Flashcard key={turn} card={card} deck={deck} font={font} reverse={reverse} flipped={flipped} onFlip={() => setFlipped((f) => !f)} />
-            <div className="mt-6 flex h-14 w-full max-w-md gap-3">
-              {flipped ? (
-                <>
-                  <button onClick={() => answer(false)} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-seal/40 font-semibold text-seal transition hover:bg-seal/10">
-                    <X size={18} />Again
-                  </button>
-                  <button onClick={() => answer(true)} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-jade font-semibold text-white transition hover:brightness-110">
-                    <Check size={18} />Got it
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => setFlipped(true)} className="flex-1 rounded-xl bg-ink font-semibold text-paper transition hover:opacity-90">Show answer</button>
-              )}
-            </div>
-          </>
-        ) : (
-          <div className="flex w-full max-w-md flex-col items-center rounded-2xl border border-line bg-card px-6 py-12 text-center shadow-sm">
-            <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-jade/15 text-jade"><Check size={28} /></div>
-            <h2 className="text-xl font-bold">{total ? 'Session complete' : 'Nothing left to learn here'}</h2>
-            <p className="mt-1 text-sm text-muted">
-              {total ? `${total} cards cleared · ${missed} ${missed === 1 ? 'miss' : 'misses'} along the way` : 'Every card in this deck is marked learned.'}
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button onClick={() => { setUnlearnedOnly(false); restart(deck.cards); }} className="rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:opacity-90">Study again</button>
-              <a href="#/" className="rounded-xl border border-line px-5 py-2.5 text-sm font-semibold hover:border-ink/30">Dashboard</a>
-            </div>
+    <div className={`grid gap-6 ${makoto ? '' : 'lg:grid-cols-[minmax(0,1fr)_16rem]'}`}>
+      {/* With her on, the panel's bottom edge cuts her off at mid-thigh; not without (the card's flip and shadow would clip). */}
+      <section className={`flex rounded-3xl border border-fg/[0.06] bg-fg/[0.02] ${makoto ? 'lg:overflow-hidden' : ''}`}>
+        <div className={`flex min-w-0 flex-1 flex-col items-center px-4 py-6 sm:p-8 ${makoto ? 'justify-center' : ''}`}>
+          <div className="mb-6 flex w-full max-w-md items-center gap-3 text-xs tabular-nums text-muted">
+            <Progress value={total - queue.length} total={total} />
+            <span className="shrink-0">{total - queue.length}/{total}</span>
           </div>
-        )}
+
+          {card ? (
+            <>
+              <Flashcard key={turn} card={card} deck={deck} font={font} reverse={reverse} flipped={flipped} onFlip={() => setFlipped((f) => !f)} />
+              <div className="mt-6 flex h-14 w-full max-w-md gap-3">
+                {flipped ? (
+                  <>
+                    <button onClick={() => answer(false)} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-seal/40 font-semibold text-seal transition hover:bg-seal/10">
+                      <X size={18} />Again
+                    </button>
+                    <button onClick={() => answer(true)} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-jade font-semibold text-white transition hover:brightness-110">
+                      <Check size={18} />Got it
+                    </button>
+                  </>
+                ) : (
+                  <button onClick={() => setFlipped(true)} className="flex-1 rounded-xl bg-ink font-semibold text-paper transition hover:opacity-90">Show answer</button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex w-full max-w-md flex-col items-center rounded-2xl border border-line bg-card px-6 py-12 text-center shadow-sm">
+              <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-jade/15 text-jade"><Check size={28} /></div>
+              <h2 className="text-xl font-bold">{total ? 'Session complete' : 'Nothing left to learn here'}</h2>
+              <p className="mt-1 text-sm text-muted">
+                {total ? `${total} cards cleared · ${missed} ${missed === 1 ? 'miss' : 'misses'} along the way` : 'Every card in this deck is marked learned.'}
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button onClick={() => { setUnlearnedOnly(false); restart(deck.cards); }} className="rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:opacity-90">Study again</button>
+                <a href="#/" className="rounded-xl border border-line px-5 py-2.5 text-sm font-semibold hover:border-ink/30">Dashboard</a>
+              </div>
+            </div>
+          )}
+        </div>
+        <CompanionStage />
       </section>
 
-      <aside className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <CompanionStage />
+      <aside className={`grid content-start gap-4 sm:grid-cols-2 ${makoto ? '' : 'lg:grid-cols-1'}`}>
         <Panel title="Options">
           <div className="grid gap-2">
             {deck.pinyinCards && (
@@ -532,7 +535,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
             <button onClick={() => restart(unlearnedOnly ? unlearnedCards : deck.cards)} className={opt(false)}><RotateCcw size={15} />Restart</button>
           </div>
         </Panel>
-        <Panel title="Keys" className={`hidden sm:block ${makoto ? 'lg:hidden' : ''}`}>
+        <Panel title="Keys" className="hidden sm:block">
           <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 text-sm text-muted">
             <dt><Kbd>Space</Kbd></dt><dd>Flip the card</dd>
             <dt><Kbd>1</Kbd></dt><dd>Again, it comes back soon</dd>

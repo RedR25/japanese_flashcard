@@ -81,7 +81,7 @@ export function Shell({ here, account, known, lesson, children }) {
 
         <main className="px-4 pb-24 pt-5 sm:px-6 lg:col-start-2 lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-6xl lg:px-8 lg:pt-0">{children}</main>
       </div>
-      <Chat lesson={lesson} />
+      {user?.chat && <Chat lesson={lesson} />}
       <CompanionHost account={account} />
     </>
   );
