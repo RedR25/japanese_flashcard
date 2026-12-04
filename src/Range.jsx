@@ -4,7 +4,7 @@ import hsk1 from './data/range/hsk1.js';
 import n5 from './data/range/n5.js';
 import { DECK_LEVELS } from './range/deckLevels.js';
 import Game, { Boards, Crosshair } from './range/Game.jsx';
-import { FONT, GAP, LANG_ATTR, SIDES, STILL, WORD_SIDES, cmPer360, discShades, fixTo, getBoards, pairAllowed, pairName, usable } from './range/logic.js';
+import { FONT, GAP, LANG_ATTR, SIDES, STILL, WORD_SIDES, cmPer360, discShades, fixTo, gamePairAllowed, getBoards, pairName, playable } from './range/logic.js';
 
 // Word Range lobby: pick a level, a chapter, how words are shown (Show → Shoot) or a mix of pairs, and the aim
 // settings, with the leaderboards in a rail down the right. Launch opens the 3D range (range/Game.jsx).
@@ -47,7 +47,6 @@ const initial = () => {
     to: SIDE[s.to] ? s.to : 'en',
     mix: Boolean(s.mix),
     pairs: Array.isArray(s.pairs) ? s.pairs.filter((p) => p.split('>').every((id) => SIDE[id])) : ['zh>ja', 'ja>en'],
-    hints: s.hints ?? true,
     aim: { ...AIM, ...s.aim, xhair: { ...AIM.xhair, ...s.aim?.xhair } },
   };
 };
@@ -87,19 +86,19 @@ export default function Range() {
   }, [board, playing]);
   const mine = boards?.mine ?? {};
   const from = sideOf(level, s.from); // a saved side may not exist in this level
-  const to = fixTo(level.lang, from, s.to, level.sides); // a saved pair may not suit this level (N5 needs Japanese on one side)
+  const to = fixTo(level.lang, from, s.to, level.sides, gamePairAllowed); // a saved pair may not suit this level (N5 needs Japanese on one side)
   const pair = `${from}>${to}`;
-  const words = usable(chapter.words, from, to);
+  const words = playable(chapter.words, from, to);
   const example = words[0];
-  const okPairs = s.pairs.filter((p) => p.split('>').every((id) => level.sides.includes(id)) && pairAllowed(level.lang, ...p.split('>')));
+  const okPairs = s.pairs.filter((p) => p.split('>').every((id) => level.sides.includes(id)) && gamePairAllowed(level.lang, ...p.split('>')));
   const mixOn = s.mix && okPairs.length >= 2;
   const pairs = mixOn ? okPairs.map((p) => p.split('>')) : [[from, to]];
-  const playable = chapter.words.filter((w) => pairs.some(([a, b]) => usable([w], a, b).length)).length;
+  const playableCount = chapter.words.filter((w) => pairs.some(([a, b]) => playable([w], a, b).length)).length;
   const fine = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(any-pointer: fine)').matches); // a mouse
   const aim = { ...s.aim, sens: num(s.aim.sens, 1, 0.01, 20), dpi: num(s.aim.dpi, 800, 50, 64000) };
   const setAim = (patch) => update({ aim: { ...s.aim, ...patch } });
   const setX = (patch) => setAim({ xhair: { ...s.aim.xhair, ...patch } });
-  const launch = () => setRun({ id: Date.now(), title: `${level.title} · ${chapter.title}`, words: chapter.words, pairs, hints: s.hints, aim, board, mode: mixOn ? 'mix' : pair });
+  const launch = () => setRun({ id: Date.now(), title: `${level.title} · ${chapter.title}`, words: chapter.words, pairs, aim, board, mode: mixOn ? 'mix' : pair });
 
   return (
     <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_min(25vw,30rem)] xl:items-start xl:gap-8">
@@ -115,7 +114,7 @@ export default function Range() {
         <Heading>Level</Heading>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {LEVELS.map((l) => (
-            <button key={l.id} onClick={() => update({ level: l.id, from: sideOf(l, s.from), to: fixTo(l.lang, sideOf(l, s.from), s.to, l.sides) })} aria-pressed={s.level === l.id} className={card(s.level === l.id)}>
+            <button key={l.id} onClick={() => update({ level: l.id, from: sideOf(l, s.from), to: fixTo(l.lang, sideOf(l, s.from), s.to, l.sides, gamePairAllowed) })} aria-pressed={s.level === l.id} className={card(s.level === l.id)}>
               <span lang={l.lang === 'zh' ? 'zh-Hans' : 'ja'} className={`${l.font} block text-2xl font-bold`}>{l.native}</span>
               <span className="mt-1 block font-medium">{l.title}</span>
               <span className="text-xs tabular-nums text-muted">{l.words} words · {l.chapters.length} chapter{l.chapters.length === 1 ? '' : 's'}</span>
@@ -136,8 +135,8 @@ export default function Range() {
 
         <Heading>Show → Shoot</Heading>
         <div className="rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
-          {[['Show', from, (id) => update({ from: id, to: fixTo(level.lang, id, to, level.sides) }), () => true],
-            ['Shoot', to, (id) => update({ to: id }), (id) => pairAllowed(level.lang, from, id)]].map(([name, value, pick, ok]) => (
+          {[['Show', from, (id) => update({ from: id, to: fixTo(level.lang, id, to, level.sides, gamePairAllowed) }), () => true],
+            ['Shoot', to, (id) => update({ to: id }), (id) => gamePairAllowed(level.lang, from, id)]].map(([name, value, pick, ok]) => (
             <div key={name} role="group" aria-label={name} className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center">
               <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">{name}</span>
               <div className="flex flex-wrap gap-2">
@@ -185,11 +184,6 @@ export default function Range() {
           </div>
           {s.mix && okPairs.length < 2 && <p className="mt-2 text-xs text-seal">Add at least two pairs that work for {level.title} to mix.</p>}
         </div>
-
-        <label className="mt-6 flex items-center gap-3 text-sm">
-          <input type="checkbox" checked={s.hints} onChange={(e) => update({ hints: e.target.checked })} className="h-4 w-4 accent-seal" />
-          Show pinyin / kana under words (hidden when it would give the answer away)
-        </label>
 
         <Heading>Aim</Heading>
         <div className="grid gap-3 md:grid-cols-2">
@@ -277,12 +271,12 @@ export default function Range() {
           </Box>
         </div>
 
-        <button onClick={launch} disabled={!fine || playable <= GAP}
+        <button onClick={launch} disabled={!fine || playableCount <= GAP}
           className="mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fg text-base font-semibold text-on-fg transition hover:bg-fg/90 disabled:opacity-40">
           <CrosshairIcon size={18} />Launch
         </button>
         <p className="mt-3 text-center text-xs text-muted">
-          {!fine ? 'Word Range needs a mouse and keyboard.' : playable <= GAP ? `Needs at least ${GAP + 1} words that work for this pair.` : `1 minute · ${playable} words · Esc pauses`}
+          {!fine ? 'Word Range needs a mouse and keyboard.' : playableCount <= GAP ? `Needs at least ${GAP + 1} words that work for this pair.` : `1 minute · ${playableCount} words · Esc pauses`}
         </p>
         <p className="mt-8 text-center text-[11px] leading-relaxed text-muted/60">
           HSK 1: HSK 3.0 syllabus (2025). N5 word list: Jonathan Waller, tanos.co.uk (CC BY).

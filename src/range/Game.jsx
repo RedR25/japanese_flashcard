@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trophy } from 'lucide-react';
-import { FONT, HINT, LANG_ATTR, PENALTY, RUN_MS, SIDES, buildQueue, cmPer360, getBoards, hintFor, hitPoints, nextPrompt, pairName, pickOptions, postScore } from './logic.js';
+import { FONT, LANG_ATTR, PENALTY, RUN_MS, SIDES, buildQueue, cmPer360, getBoards, hitPoints, nextPrompt, pairName, pickOptions, postScore } from './logic.js';
 import { crosshairRects } from './crosshair.js';
 import { emit } from '../companion/store.js';
 
@@ -8,11 +8,8 @@ import { emit } from '../companion/store.js';
 const SIDE = Object.fromEntries(SIDES.map((s) => [s.id, s]));
 const chromium = () => Boolean(navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand)));
 
-// A disc shows the word on the shoot side, plus its reading when that doesn't give the answer away.
-const face = (w, side, other, hints) => {
-  const hint = hints ? hintFor(w, side, other) : null;
-  return { text: w[side], side, sub: hint && { text: hint, side: HINT[side] } };
-};
+// A disc shows the word on the shoot side, in that one script.
+const face = (w, side) => ({ text: w[side], side });
 // A wrong disc then reveals what it was in the prompt's language.
 const reveal = (w, { from, to }) => ({ text: w[from] || w.en, side: w[from] ? from : 'en', sub: { text: w[to], side: to } });
 
@@ -142,7 +139,7 @@ export default function Game({ run, onAgain, onExit }) {
     s.recent.push(item.word);
     Object.assign(s, { item, late: null, miss: false });
     const options = pickOptions(item, run.words, aim.targets);
-    eng.current.spawn(options.map((w, id) => ({ id, correct: w === item.word, face: face(w, item.to, item.from, run.hints), reveal: reveal(w, item) })));
+    eng.current.spawn(options.map((w, id) => ({ id, correct: w === item.word, face: face(w, item.to), reveal: reveal(w, item) })));
     bump();
   };
 
@@ -234,7 +231,6 @@ export default function Game({ run, onAgain, onExit }) {
   const s = st.current;
   const shown = s?.item || s?.late; // the prompt, or the one that just ran out (shown with its answer)
   const left = s && eng.current ? Math.max(0, RUN_MS - played()) : RUN_MS;
-  const hint = s?.item && run.hints ? hintFor(s.item.word, s.item.from, s.item.to) : null;
   const noRaw = raw === false || (raw === null && !chromium());
 
   return (
@@ -256,9 +252,7 @@ export default function Game({ run, onAgain, onExit }) {
             <div className="absolute inset-x-0 top-[5%] flex flex-col items-center px-4 text-center [text-shadow:0_2px_14px_rgb(0_0_0/0.7)]">
               <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-fg/55">{SIDE[shown.from].label} → {SIDE[shown.to].label}</span>
               <Say side={shown.from} className="mt-1 text-5xl font-bold">{shown.word[shown.from]}</Say>
-              {s.late
-                ? <Say side={shown.to} className="mt-2 text-2xl font-semibold text-seal">{shown.word[shown.to]}</Say>
-                : hint && <Say side={HINT[shown.from]} className="mt-1 text-lg text-fg/75">{hint}</Say>}
+              {s.late && <Say side={shown.to} className="mt-2 text-2xl font-semibold text-seal">{shown.word[shown.to]}</Say>}
             </div>
           )}
           {phase === 'play' && <Crosshair c={aim.xhair} />}

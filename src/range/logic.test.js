@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, WORD_SIDES, buildQueue, cmPer360, discShades, fixTo, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
-  pickOptions, placeTargets, usable,
+  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, WORD_SIDES, buildQueue, cmPer360, discShades, fixTo, gamePairAllowed, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
+  pickOptions, placeTargets, playable, usable,
 } from './logic.js';
 
 const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -69,10 +69,10 @@ test('hints never give the answer away', () => {
 
 test('a round asks every usable word once, with a pair it works for', () => {
   const words = hsk1[0].words;
-  assert.equal(buildQueue(words, [['zh', 'ja']], seeded(1)).length, usable(words, 'zh', 'ja').length);
+  assert.equal(buildQueue(words, [['zh', 'ja']], seeded(1)).length, playable(words, 'zh', 'ja').length);
   const mix = buildQueue(words, [['zh', 'ja'], ['en', 'zh']], seeded(2));
   assert.equal(new Set(mix.map((q) => q.word)).size, mix.length);
-  assert.ok(mix.every((q) => usable([q.word], q.from, q.to).length));
+  assert.ok(mix.every((q) => playable([q.word], q.from, q.to).length));
 });
 
 // Deals n prompts the way Game.jsx does, putting a missed word back at the front of the queue.
@@ -158,4 +158,40 @@ test('disc colour: a light centre, a darker edge, seal red when unset or invalid
   assert.deepEqual(discShades('#ff5f78'), ['#ffa7b5', '#d95166']);
   assert.deepEqual(discShades('#000000'), ['#737373', '#000000']);
   for (const bad of [undefined, '', 'red', '#fff', '#12345g']) assert.deepEqual(discShades(bad), discShades('#ff5f78'), String(bad));
+});
+
+test('games keep each script pure: no pair mixes Japanese and Chinese sides', () => {
+  assert.ok(gamePairAllowed('ja', 'ja', 'kana') && gamePairAllowed('ja', 'kana', 'ja'));
+  assert.ok(gamePairAllowed('ja', 'ja', 'en') && gamePairAllowed('ja', 'vi', 'kana'));
+  assert.ok(!gamePairAllowed('ja', 'kana', 'pinyin'));
+  assert.ok(!gamePairAllowed('ja', 'ja', 'zh'));
+  assert.ok(gamePairAllowed('zh', 'zh', 'pinyin') && gamePairAllowed('zh', 'pinyin', 'vi'));
+  assert.ok(!gamePairAllowed('zh', 'zh', 'kana'));
+  assert.ok(!gamePairAllowed('zh', 'zh', 'ja'));
+  assert.ok(gamePairAllowed('zh', 'zh', 'hv'), 'radicals deck keeps its pairs');
+  assert.ok(gamePairAllowed('ja', 'kana', 'romaji'));
+  assert.ok(!gamePairAllowed('zh', 'en', 'vi'));
+});
+
+test('fixTo with gamePairAllowed repairs a cross-script pair', () => {
+  assert.equal(fixTo('ja', 'ja', 'zh', WORD_SIDES, gamePairAllowed), 'kana');
+  assert.equal(fixTo('zh', 'zh', 'kana', WORD_SIDES, gamePairAllowed), 'pinyin');
+  assert.equal(fixTo('ja', 'ja', 'en', WORD_SIDES, gamePairAllowed), 'en');
+});
+
+test('playable drops kana-only words from any pair with a 日本語 side', () => {
+  const hai = { zh: '是', pinyin: 'shì', ja: 'はい', kana: 'はい', en: 'yes' };
+  const eat = { zh: '吃', pinyin: 'chī', ja: '食べる', kana: 'たべる', en: 'to eat' };
+  assert.equal(playable([hai], 'ja', 'en').length, 0);
+  assert.equal(playable([hai], 'en', 'ja').length, 0);
+  assert.equal(playable([hai], 'kana', 'en').length, 1);
+  assert.equal(playable([eat], 'ja', 'en').length, 1);
+  assert.equal(playable([hai], 'zh', 'en').length, 1);
+});
+
+test('a round never queues a kana-only word with a 日本語 side', () => {
+  const kanji = /[㐀-䶿一-鿿豈-﫿]/;
+  for (const c of n5) {
+    for (const q of buildQueue(c.words, [['ja', 'en'], ['en', 'ja']], seeded(3))) assert.match(q.word.ja, kanji);
+  }
 });

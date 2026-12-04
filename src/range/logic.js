@@ -24,10 +24,16 @@ export const pairName = (p) => (p === 'mix' ? 'Mix' : p.split('>').map((id) => L
 export const pairAllowed = (lang, from, to) => from !== to && (LANG[from] === lang || LANG[to] === lang);
 
 // Keep the shoot side if the pair still works (after a level or show change), else take the first side that does.
-export const fixTo = (lang, from, to, sides = WORD_SIDES) => (sides.includes(to) && pairAllowed(lang, from, to) ? to : sides.find((id) => pairAllowed(lang, from, id)));
+export const fixTo = (lang, from, to, sides = WORD_SIDES, allowed = pairAllowed) => (sides.includes(to) && allowed(lang, from, to) ? to : sides.find((id) => allowed(lang, from, id)));
 
 // Words that work for a pair: both sides exist and the prompt doesn't already show the answer (学生 → 学生).
 export const usable = (words, from, to) => words.filter((w) => w[from] && w[to] && w[from] !== w[to]);
+
+// The games keep each script pure: never Japanese with Chinese on one pair (meaning sides pair with either), and a
+// 日本語 side is kanji, so kana-only words (はい) only play on Kana.
+export const gamePairAllowed = (lang, from, to) => pairAllowed(lang, from, to) && !(LANG[from] && LANG[to] && LANG[from] !== LANG[to]);
+const KANJI = /[㐀-䶿一-鿿豈-﫿]/;
+export const playable = (words, from, to) => usable(words, from, to).filter((w) => (from !== 'ja' && to !== 'ja') || KANJI.test(w.ja));
 
 // ---- A run ----
 
@@ -46,7 +52,7 @@ const shuffle = (a, rand) => {
 
 // One round: a prompt per usable word, each with its pair (in a mix, a random pair that word works for).
 export const buildQueue = (words, pairs, rand = Math.random) => shuffle(words.flatMap((word) => {
-  const ok = pairs.filter(([from, to]) => usable([word], from, to).length);
+  const ok = pairs.filter(([from, to]) => playable([word], from, to).length);
   if (!ok.length) return [];
   const [from, to] = ok[Math.floor(rand() * ok.length)];
   return [{ word, from, to }];

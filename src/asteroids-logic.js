@@ -1,5 +1,5 @@
 // Pure answer-matching rules for the Asteroid Shooter game (no React, so plain Node can test it).
-import { usable } from './range/logic.js';
+import { playable } from './range/logic.js';
 import { wordId } from './vocab.js';
 
 // Accept common alternate romanisations.
@@ -45,4 +45,4 @@ export const promptSize = (text) => {
 };
 
 // A vocab chapter in one pair as game cards; words missing a side are left out.
-export const vocabCards = (level, words, from, to) => usable(words, from, to).map((w) => ({ id: wordId(level, w), glyph: w[from], answer: w[to], meanings: answersOf(w[to]) }));
+export const vocabCards = (level, words, from, to) => playable(words, from, to).map((w) => ({ id: wordId(level, w), glyph: w[from], answer: w[to], meanings: answersOf(w[to]) }));

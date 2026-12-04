@@ -78,3 +78,10 @@ test('vocabCards drops words missing a side and keeps the shared word ids', () =
   assert.equal(cards[0].id, wordId(level, words[0]));
   assert.deepEqual(cards[0].meanings, ['cloth', 'towel']);
 });
+
+test('vocabCards drops kana-only words when 日本語 is a side', () => {
+  const level = { id: 'n5', lang: 'ja' };
+  const words = [{ ja: 'はい', kana: 'はい', en: 'yes' }, { ja: '布', kana: 'ぬの', en: 'cloth' }];
+  assert.deepEqual(vocabCards(level, words, 'ja', 'en').map((c) => c.glyph), ['布']);
+  assert.equal(vocabCards(level, words, 'kana', 'en').length, 2);
+});
