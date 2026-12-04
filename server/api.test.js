@@ -45,7 +45,14 @@ test('auth, validation and progress round-trip', async () => {
   assert.equal((await chat(cookie, [{ role: 'user', content: 'x'.repeat(2001) }])).status, 400, 'question too long');
   assert.equal((await chat(cookie, [{ role: 'user', content: 'hint?' }], 'x'.repeat(4001))).status, 400, 'lesson screen too long');
   assert.equal((await chat(cookie, [{ role: 'user', content: 'hint?' }], { card: 'あ' })).status, 400, 'lesson screen must be text');
-  for (const lang of ['fr', 5, null]) assert.equal((await chat(cookie, [{ role: 'user', content: 'hi' }], undefined, lang)).status, 400, `lang ${lang}`);
+  for (const lang of ['fr', 5, null, ['en']]) assert.equal((await chat(cookie, [{ role: 'user', content: 'hi' }], undefined, lang)).status, 400, `lang ${lang}`);
+  const boss = await seed('admin@example.com', 'pending'); // admins have chat without the flag
+  try {
+    assert.equal((await chat(boss.cookie, [{ role: 'user', content: 'hi' }])).status, 503, 'admin passes the chat gate');
+    assert.equal((await (await fetch(`${API}/api/me`, { headers: boss.cookie })).json()).user.chat, true);
+  } finally {
+    await db.query('delete from users where id = $1', [boss.id]);
+  }
   for (const lang of ['en', 'ja', 'zh']) assert.equal((await chat(cookie, [{ role: 'user', content: 'hi' }], undefined, lang)).status, 503, `lang ${lang} passes validation (no key in tests)`);
 
   const put = await fetch(`${API}/api/progress`, { method: 'PUT', headers: { ...cookie, ...json }, body: JSON.stringify({ known: ['h0', 'r12', 'h0'] }) });

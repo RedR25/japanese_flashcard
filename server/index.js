@@ -18,6 +18,7 @@ const MAX_CARDS = 5000;
 const ADMINS = new Set(ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
 const isAdmin = (email) => ADMINS.has(email.toLowerCase());
 const approved = (u) => u.status === 'approved' || isAdmin(u.email);
+const canChat = (u) => isAdmin(u.email) || !!u.chat; // the owner never needs to flip their own flag
 const STATUSES = ['pending', 'approved', 'denied'];
 
 await db.query(`
@@ -124,7 +125,7 @@ const knownFor = async (userId) =>
 
 // Mature content needs all three: the companion, the admin's grant, and the user's own opt-in.
 const publicUser = (u) => ({ email: u.email, name: u.name, picture: u.picture, status: approved(u) ? 'approved' : u.status, isAdmin: isAdmin(u.email),
-  companion: u.companion, nsfw: u.companion && u.nsfw, mature: u.companion && u.nsfw && u.mature, affection: u.affection, chat: !!u.chat });
+  companion: u.companion, nsfw: u.companion && u.nsfw, mature: u.companion && u.nsfw && u.mature, affection: u.affection, chat: canChat(u) });
 
 const admin = (req, res, next) => (isAdmin(req.user.email) ? next() : res.status(403).json({ error: 'forbidden' }));
 
@@ -360,9 +361,9 @@ const personaFor = (user, lang) => {
 
 app.post('/api/chat', auth, async (req, res) => {
   if (!approved(req.user)) return res.status(403).json({ error: 'not_approved' });
-  if (!req.user.chat) return res.status(403).json({ error: 'no_chat' });
+  if (!canChat(req.user)) return res.status(403).json({ error: 'no_chat' });
   const { messages, screen, lang } = req.body ?? {};
-  if (!validChat(messages) || !validScreen(screen) || (lang !== undefined && !Object.hasOwn(LANG_RULES, lang))) return res.status(400).json({ error: 'bad request' });
+  if (!validChat(messages) || !validScreen(screen) || (lang !== undefined && !(typeof lang === 'string' && Object.hasOwn(LANG_RULES, lang)))) return res.status(400).json({ error: 'bad request' });
   if (!OPENAI_API_KEY || !CHAT_SYSTEM_PROMPT) return res.status(503).json({ error: 'chat not configured' }); // no prompt = no guardrails, so don't answer
   const now = Date.now();
   const recent = (chatTimes.get(req.user.id) ?? []).filter((t) => now - t < 60_000);
@@ -391,7 +392,9 @@ app.post('/api/chat', auth, async (req, res) => {
   const data = await r.json().catch(() => ({}));
   const reply = data.choices?.[0]?.message?.content?.trim();
   if (!r.ok || !reply) {
-    console.error('openai', r.status, data.error?.message ?? 'empty reply'); // never log the user's messages
+    console.error('openai', r.status, data.error?.message ?? `empty reply (finish_reason ${data.choices?.[0]?.finish_reason})`); // never log the user's messages
+    // 429 is also how OpenAI reports a used-up balance; that isn't "wait a minute", so report it as switched off.
+    if (data.error?.code === 'insufficient_quota' || data.error?.type === 'insufficient_quota') return res.status(503).json({ error: 'chat unavailable' });
     return res.status(r.status === 429 ? 429 : 502).json({ error: 'chat failed' });
   }
   res.json({ reply });
