@@ -115,7 +115,7 @@ export function CompanionPopup() {
   if (!on) return null;
   return (
     <Crop box={CLOSE} style={{ width: `min(70vw, 30rem, calc(64vh * ${CLOSE[2]} / ${CLOSE[3]}))` }}
-      onClick={dismissPopup} className="companion-popup pointer-events-auto fixed bottom-0 left-0 z-30 origin-bottom-left motion-safe:animate-[companion-pop_420ms_cubic-bezier(.2,.8,.2,1)] sm:pointer-events-none">
+      onClick={dismissPopup} className="companion-popup pointer-events-auto fixed bottom-0 left-0 z-30 origin-bottom-left lg:left-64 motion-safe:animate-[companion-pop_420ms_cubic-bezier(.2,.8,.2,1)] sm:pointer-events-none">
       {line && <Dialogue line={line} />}
     </Crop>
   );
