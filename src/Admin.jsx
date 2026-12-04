@@ -24,7 +24,7 @@ const ACTIONS = {
 
 const NAME_RE = /^(teacher|pinup)_[a-z_]{1,32}$/;
 const MAX_BYTES = 2 * 1024 * 1024;
-const SLOTS = [...MATURE.map(({ pose, tier }) => ({ name: pose, tier, kind: 'Pose' })), ...SPECIALS.map((s) => ({ ...s, kind: 'Reward' }))];
+const SLOTS = [...[...MATURE].sort((a, b) => a.tier - b.tier).map(({ pose, tier }) => ({ name: pose, tier, kind: 'Pose' })), ...SPECIALS.map((s) => ({ ...s, kind: 'Reward' }))];
 const SLOT_NAMES = new Set(SLOTS.map((s) => s.name));
 const badFile = (f) => !['image/webp', 'image/png'].includes(f.type) ? 'not webp/png' : f.size > MAX_BYTES ? 'over 2 MB' : null;
 const btn = 'h-9 rounded-full border border-fg/10 px-4 text-sm font-semibold transition disabled:opacity-60';
@@ -45,7 +45,7 @@ function Assets() {
   const [busy, setBusy] = useState(() => new Set());
   const [errs, setErrs] = useState({});
   const [error, setError] = useState(null);
-  const load = () => call('/admin/companion/assets').then((r) => setAssets(r.assets)).catch(() => setError('Couldn’t load images.'));
+  const load = () => { setError(null); return call('/admin/companion/assets').then((r) => setAssets(r.assets)).catch(() => setError('Couldn’t load images.')); };
   useEffect(() => { load(); }, []);
 
   // per-slot busy + inline error around one server call, then reload
@@ -96,7 +96,7 @@ function Assets() {
         {assets && <span className="text-xs text-muted">{SLOTS.filter((s) => byName.has(s.name)).length} of {SLOTS.length} uploaded</span>}
       </div>
       <p className="mt-1.5 text-xs text-muted">Served only to users with Avatar + 18+ who opted in themselves.</p>
-      {error && <p role="alert" className="mt-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error}</p>}
+      {error && <p role="alert" className="mt-3 flex items-center gap-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error} <button type="button" onClick={load} className="font-semibold underline underline-offset-2">Retry</button></p>}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {SLOTS.map((s) => {
           const a = byName.get(s.name);
@@ -106,20 +106,20 @@ function Assets() {
               <div className="grid aspect-[683/1024] place-items-center overflow-hidden rounded-2xl bg-fg/[0.05]">
                 {a ? <img src={`/api/admin/companion/assets/${s.name}?v=${encodeURIComponent(a.updated_at)}`} alt={pretty(s.name)} loading="lazy" className="h-full w-full object-cover" />
                   : assets ? <span className="grid h-full w-full place-items-center rounded-2xl border border-dashed border-fg/20 text-xs text-muted">Missing</span>
-                    : <span className="h-full w-full animate-pulse" />}
+                    : <span className={`h-full w-full ${error ? '' : 'animate-pulse'}`} />}
               </div>
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium">{pretty(s.name)}</div>
                 <div className="text-xs text-muted">{s.kind} · tier {s.tier}</div>
-                {a && <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB · {new Date(a.updated_at).toLocaleDateString()}</div>}
+                <div className="text-xs text-muted">{a ? `${Math.round(a.bytes / 1024)} KB · ${new Date(a.updated_at).toLocaleDateString()}` : ' '}</div>
               </div>
               {errs[s.name] && <p role="alert" className="text-xs text-seal">{errs[s.name]}</p>}
               <div className="mt-auto flex gap-2">
                 <label className={`${btn} inline-flex cursor-pointer items-center text-ink focus-within:ring-2 focus-within:ring-seal hover:bg-fg/[0.05] ${off || !assets ? 'pointer-events-none opacity-60' : ''}`}>
-                  <input type="file" aria-label={`Upload ${s.name}`} accept="image/webp,image/png" onChange={uploadOne(s.name)} disabled={off || !assets} className="sr-only" />
+                  <input type="file" aria-label={`${a ? 'Replace' : 'Upload'} ${pretty(s.name)}`} accept="image/webp,image/png" onChange={uploadOne(s.name)} disabled={off || !assets} className="sr-only" />
                   {a ? 'Replace' : 'Upload'}
                 </label>
-                {a && <button type="button" onClick={() => remove(s.name)} disabled={off} aria-label={`Delete ${s.name}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>}
+                {a && <button type="button" onClick={() => remove(s.name)} disabled={off} aria-label={`Delete ${pretty(s.name)}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>}
               </div>
             </li>
           );
@@ -134,7 +134,7 @@ function Assets() {
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1 truncate text-sm font-medium">{a.name}</div>
                   <div className="text-xs text-muted">{Math.round(a.bytes / 1024)} KB</div>
-                  <button type="button" onClick={() => remove(a.name)} disabled={busy.has(a.name) || working} aria-label={`Delete ${a.name}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>
+                  <button type="button" onClick={() => remove(a.name)} disabled={busy.has(a.name) || working} aria-label={`Delete ${pretty(a.name)}`} className={`${btn} text-seal hover:bg-seal/10`}>Delete</button>
                 </div>
                 {errs[a.name] && <p role="alert" className="mt-1 text-xs text-seal">{errs[a.name]}</p>}
               </li>
