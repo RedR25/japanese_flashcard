@@ -51,7 +51,6 @@ const initial = () => {
   };
 };
 
-// A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side.
 // A saved side may not exist in this level, or have no partner there (N5 can't show 中文): take the level's own start.
 const sideOf = (l, id) => {
   const home = { hsk1: 'zh', n5: 'ja' }[l.id] ?? l.sides[0];
