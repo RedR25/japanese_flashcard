@@ -134,12 +134,13 @@ export function RewardCard() {
   }, [special]);
   return (
     <dialog ref={ref} onClose={dismissSpecial} onClick={(e) => e.target === ref.current && dismissSpecial()} aria-label="A reward from Makoto"
+      aria-describedby={specialLine ? 'reward-line' : undefined} // the modal makes the host's live region inert
       className="m-auto overflow-hidden rounded-[28px] border border-fg/10 bg-pop p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm">
       {special && (
         <div className="relative">
           <img src={src(special, mature)} alt="Makoto reward illustration" onError={dismissSpecial} className="block max-h-[85dvh] w-auto max-w-[min(36rem,calc(100vw-2rem))]" />
           {specialLine && (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-5 pb-4 pt-14 text-sm text-white">
+            <div id="reward-line" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-5 pb-4 pt-14 text-sm text-white">
               <Say line={specialLine} sub="text-white/75" />
             </div>
           )}
