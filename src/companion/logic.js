@@ -166,13 +166,13 @@ export function react(ctx, event, data = {}, rand = Math.random) {
       if (event === 'card') pose = MOOD_REST;
       else if (event === 'chat-reply' && unlocked.some((m) => m.pose === data.tag)) pose = data.tag;
       else pose = wpick(STRICT.has(event) ? strict : flirty, last, rand);
-      if (positive && rand() < TEASE_P) line = pick(MOOD_LINES.tease, rand);
+      if (positive && !QUIET.has(event) && rand() < TEASE_P) line = pick(MOOD_LINES.tease, rand); // a chat reply already speaks
     }
   } else if (positive && unlocked.length && rand() < SWITCH_P[tier]) {
     // intended: she may switch into a mature pose by herself, even over the pose the chat LLM tagged
     pose = wpick(flirty, last, rand);
-    // tier 1 has no reward yet: one-off pose. Not on greet: "you've been doing so well" needs something done first.
-    if (rewards.length && !end && event !== 'greet') { mood = started = true; line = pick(MOOD_LINES.start, rand); }
+    // tier 1 has no reward yet: one-off pose. Only a right answer opens the mood: "you've been doing so well" needs one.
+    if (rewards.length && event === 'correct') { mood = started = true; line = pick(MOOD_LINES.start, rand); }
   }
   if ((perfect || event === 'chapter-learned') && !special && rewards.length) {
     special = pick(rewards, rand).name;
@@ -186,7 +186,9 @@ export function react(ctx, event, data = {}, rand = Math.random) {
     : event === 'chat-reply' ? Math.min(9000, 2600 + 40 * (data.length ?? 0))
     : event === 'ambient' ? 4000
     : line ? Math.min(7000, 2400 + 50 * line.en.length) : 2600;
-  const priority = started ? 5 : event === 'card' || event === 'ambient' ? 0 : prio(pose);
+  // A new answer or a lesson's end always replaces the last reaction (else she'd keep praising after a miss);
+  // only her mood-start promise holds its ground.
+  const priority = started ? 5 : event === 'card' || event === 'ambient' ? 0 : event === 'correct' || event === 'wrong' || end ? 4 : prio(pose);
   const pop = !special && (started || milestone || ['greet', 'session-done', 'chapter-learned'].includes(event) || (event === 'game-end' && !!data.newBest)
     || (positive && !!line && rand() < 0.1));
   const gain = milestone ? GAIN.correct + GAIN.streak

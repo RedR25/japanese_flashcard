@@ -67,7 +67,20 @@ test('tier 1 + grant: a one-off tier-1 mature pose, no mood', () => {
   const r = react(grant({ tier: 1, streak: 1 }), 'correct', {}, () => 0);
   assert.equal(tierOfPose(r.pose), 1);
   assert.equal(r.mood, false);
-  assert.equal(r.priority, 2);
+  assert.equal(r.priority, 4);
+});
+
+test('answers and lesson ends outrank any reaction still showing; only the mood-start promise holds', () => {
+  for (const [ev, d] of [['correct', {}], ['wrong', {}], ['session-done', { total: 5, misses: 1 }], ['chapter-learned', {}], ['game-end', { score: 3 }]]) {
+    for (const p of draws(50, (r) => react(ctx({ missRun: 3 }), ev, d, r).priority)) assert.equal(p, 4, ev); // angry is 4
+  }
+  assert.equal(react(grant({ tier: 2, streak: 1 }), 'correct', {}, () => 0).priority, 5);
+  assert.equal(react(ctx(), 'card', {}, () => 0).priority, 0);
+});
+
+test('a chat reply never opens the mood, and in the mood gets no tease line', () => {
+  for (const r of draws(200, (rand) => react(grant({ tier: 4 }), 'chat-reply', { tag: 'happy', length: 9 }, rand))) assert.equal(r.mood, false);
+  for (const r of draws(200, (rand) => react(grant({ tier: 4, mood: true }), 'chat-reply', { tag: 'happy', length: 9 }, rand))) assert.equal(r.line, null);
 });
 
 test('tier 2 + grant: mood starts on correct', () => {
