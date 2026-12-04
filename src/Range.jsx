@@ -46,7 +46,7 @@ const initial = () => {
     from: SIDE[s.from] ? s.from : 'zh',
     to: SIDE[s.to] ? s.to : 'en',
     mix: Boolean(s.mix),
-    pairs: Array.isArray(s.pairs) ? s.pairs.filter((p) => p.split('>').every((id) => SIDE[id])) : ['zh>ja', 'ja>en'],
+    pairs: Array.isArray(s.pairs) ? s.pairs.filter((p) => p.split('>').every((id) => SIDE[id])) : ['zh>en', 'pinyin>zh', 'ja>en', 'kana>ja'],
     aim: { ...AIM, ...s.aim, xhair: { ...AIM.xhair, ...s.aim?.xhair } },
   };
 };
@@ -169,7 +169,7 @@ export default function Range() {
             {s.pairs.map((p) => {
               const ok = okPairs.includes(p);
               return (
-                <span key={p} title={ok ? undefined : `Needs ${LANG_NAME[level.lang]} on one side`}
+                <span key={p} title={ok ? undefined : `Needs ${LANG_NAME[level.lang]} on one side, and no other language's script`}
                   className={`inline-flex items-center gap-1.5 rounded-full border py-1 pl-3 pr-1.5 text-sm ${ok ? 'border-fg/15' : 'border-fg/5 text-muted/50 line-through'}`}>
                   {pairName(p)}
                   <button onClick={() => update({ pairs: s.pairs.filter((x) => x !== p) })} aria-label={`Remove ${pairName(p)}`}
