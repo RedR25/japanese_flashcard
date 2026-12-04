@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MATURE, SPECIALS, tierProgress } from './companion/logic.js';
 
 // GET without a body, PATCH with one; every non-GET needs a JSON body (server 415s otherwise), so DELETE passes {}
@@ -45,7 +45,12 @@ function Assets() {
   const [busy, setBusy] = useState(() => new Set());
   const [errs, setErrs] = useState({});
   const [error, setError] = useState(null);
-  const load = () => { setError(null); return call('/admin/companion/assets').then((r) => setAssets(r.assets)).catch(() => setError('Couldn’t load images.')); };
+  const seq = useRef(0);
+  const load = () => {
+    const id = ++seq.current; // only the latest response may land
+    setError(null);
+    return call('/admin/companion/assets').then((r) => id === seq.current && setAssets(r.assets)).catch(() => id === seq.current && setError('Couldn’t load images.'));
+  };
   useEffect(() => { load(); }, []);
 
   // per-slot busy + inline error around one server call, then reload
@@ -143,9 +148,9 @@ function Assets() {
         </div>
       )}
       <label className="mt-4 block text-xs text-muted">Upload several (files named after the slots)
-        <input type="file" aria-label="Upload several companion images" multiple accept="image/webp,image/png" onChange={upload} disabled={working} className="mt-1 block text-sm disabled:opacity-60" />
+        <input type="file" aria-label="Upload several companion images" multiple accept="image/webp,image/png" onChange={upload} disabled={working || busy.size > 0} className="mt-1 block text-sm disabled:opacity-60" />
       </label>
-      {status.length > 0 && <ul className="mt-3 space-y-1 text-xs text-muted" aria-live="polite">{status.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      <ul className="mt-3 space-y-1 text-xs text-muted" aria-live="polite">{status.map((l, i) => <li key={i}>{l}</li>)}</ul>
     </section>
   );
 }
@@ -241,13 +246,13 @@ export default function Admin({ account }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {ACTIONS[tab].map(([label, next, cls]) => (
-                <button key={label} onClick={() => setStatus(u, next)} disabled={busy.has(u.id)}
+                <button key={label} onClick={() => setStatus(u, next)} aria-label={`${label} ${u.email}`} disabled={busy.has(u.id)}
                   className={`h-9 rounded-full px-4 text-sm font-semibold transition disabled:opacity-60 ${cls}`}>{label}</button>
               ))}
               {tab === 'approved' && <>
-                <button type="button" onClick={() => setFlag(u, 'chat', !u.chat)} disabled={busy.has(u.id)} aria-pressed={!!u.chat} title="Chatbot. Without it they have just the app." className={chip(u.chat)}>Chat</button>
-                <button type="button" onClick={() => setFlag(u, 'companion', !u.companion)} disabled={busy.has(u.id)} aria-pressed={!!u.companion} title="Makoto, the study companion." className={chip(u.companion)}>Avatar</button>
-                <button type="button" onClick={() => setFlag(u, 'nsfw', !u.nsfw)} disabled={busy.has(u.id) || !u.companion} aria-pressed={!!u.nsfw} title="Mature poses and rewards. They must also opt in themselves." className={chip(u.nsfw)}>18+</button>
+                <button type="button" onClick={() => setFlag(u, 'chat', !u.chat)} disabled={busy.has(u.id)} aria-pressed={!!u.chat} aria-label={`Chat for ${u.email}`} title="Chatbot. Without it they have just the app." className={chip(u.chat)}>Chat</button>
+                <button type="button" onClick={() => setFlag(u, 'companion', !u.companion)} disabled={busy.has(u.id)} aria-pressed={!!u.companion} aria-label={`Avatar for ${u.email}`} title="Makoto, the study companion." className={chip(u.companion)}>Avatar</button>
+                <button type="button" onClick={() => setFlag(u, 'nsfw', !u.nsfw)} disabled={busy.has(u.id) || !u.companion} aria-pressed={!!u.nsfw} aria-label={`18+ for ${u.email}${u.companion ? '' : ' (needs Avatar)'}`} title="Mature poses and rewards. They must also opt in themselves." className={chip(u.nsfw)}>18+</button>
               </>}
             </div>
           </li>
