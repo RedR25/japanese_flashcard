@@ -5,7 +5,7 @@ import pg from 'pg';
 import { OAuth2Client } from 'google-auth-library';
 
 const { DATABASE_URL, GOOGLE_CLIENT_ID, ADMIN_EMAILS = '', PORT = 3000, NODE_ENV,
-  OPENROUTER_API_KEY, OPENROUTER_MODEL = 'nvidia/nemotron-3.5-lightning:free', CHAT_SYSTEM_PROMPT,
+  OPENAI_API_KEY, OPENAI_MODEL = 'gpt-6-luna', CHAT_SYSTEM_PROMPT,
   ORIGIN_SECRET, TURNSTILE_SECRET } = process.env;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required');
 
@@ -37,6 +37,8 @@ await db.query(`
   alter table users add column if not exists nsfw boolean not null default false;
   alter table users add column if not exists mature boolean not null default false;
   alter table users add column if not exists affection int not null default 0 check (affection between 0 and 1000);
+  -- The admin decides who gets the study chatbot; everyone else just has the app.
+  alter table users add column if not exists chat boolean not null default false;
   -- Mature sprites aren't in git: the admin uploads them and only permitted users can fetch them.
   create table if not exists companion_assets (
     name text primary key,
@@ -109,7 +111,7 @@ const auth = async (req, res, next) => {
   const token = readToken(req);
   if (!token) return res.status(401).json({ error: 'unauthenticated' });
   const { rows } = await db.query(
-    `select u.id, u.email, u.name, u.picture, u.status, u.companion, u.nsfw, u.mature, u.affection
+    `select u.id, u.email, u.name, u.picture, u.status, u.companion, u.nsfw, u.mature, u.affection, u.chat
      from sessions s join users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`, [sha256(token)]);
   if (!rows[0]) return res.status(401).json({ error: 'unauthenticated' });
@@ -122,7 +124,7 @@ const knownFor = async (userId) =>
 
 // Mature content needs all three: the companion, the admin's grant, and the user's own opt-in.
 const publicUser = (u) => ({ email: u.email, name: u.name, picture: u.picture, status: approved(u) ? 'approved' : u.status, isAdmin: isAdmin(u.email),
-  companion: u.companion, nsfw: u.companion && u.nsfw, mature: u.companion && u.nsfw && u.mature, affection: u.affection });
+  companion: u.companion, nsfw: u.companion && u.nsfw, mature: u.companion && u.nsfw && u.mature, affection: u.affection, chat: !!u.chat });
 
 const admin = (req, res, next) => (isAdmin(req.user.email) ? next() : res.status(403).json({ error: 'forbidden' }));
 
@@ -178,7 +180,7 @@ app.post('/api/auth/google', async (req, res) => {
     `insert into users (google_sub, email, name, picture, status) values ($1, $2, $3, $4, case when $5 then 'approved' else 'pending' end)
      on conflict (google_sub) do update set email = excluded.email, name = excluded.name, picture = excluded.picture,
        status = case when $5 then 'approved' else users.status end
-     returning id, email, name, picture, status, companion, nsfw, mature, affection, (xmax = 0) as created`,
+     returning id, email, name, picture, status, companion, nsfw, mature, affection, chat, (xmax = 0) as created`,
     [profile.sub, profile.email, profile.name ?? null, profile.picture ?? null, isAdmin(profile.email)]);
 
   const token = crypto.randomBytes(32).toString('base64url');
@@ -220,12 +222,13 @@ app.get('/api/admin/unlock', (_req, res) => res.redirect('/#/admin'));
 
 app.get('/api/admin/users', auth, admin, async (_req, res) => {
   const { rows } = await db.query(
-    `select id, email, name, picture, status, companion, nsfw, created_at from users order by (status = 'pending') desc, created_at desc`);
+    `select id, email, name, picture, status, companion, nsfw, chat, mature, affection, created_at from users order by (status = 'pending') desc, created_at desc`);
   res.json({ users: rows });
 });
 
 // The columns an admin may set, each with its check. Column names in the SQL come only from here, never from the body.
-const USER_FIELDS = { status: (v) => STATUSES.includes(v), companion: (v) => typeof v === 'boolean', nsfw: (v) => typeof v === 'boolean' };
+const USER_FIELDS = { status: (v) => STATUSES.includes(v), companion: (v) => typeof v === 'boolean', nsfw: (v) => typeof v === 'boolean',
+  chat: (v) => typeof v === 'boolean' };
 
 app.patch('/api/admin/users/:id', auth, admin, async (req, res) => {
   const body = req.body ?? {};
@@ -238,7 +241,7 @@ app.patch('/api/admin/users/:id', auth, admin, async (req, res) => {
   if (body.companion === false || body.nsfw === false) sets.push('mature = false');
   const { rows } = await db.query(
     `update users set ${sets.join(', ')} where id = $1
-     returning id, email, name, picture, status, companion, nsfw, created_at`, [req.params.id, ...cols.map((c) => body[c])]);
+     returning id, email, name, picture, status, companion, nsfw, chat, mature, affection, created_at`, [req.params.id, ...cols.map((c) => body[c])]);
   if (!rows[0]) return res.status(404).json({ error: 'not found' });
   res.json({ user: rows[0] });
 });
@@ -273,6 +276,14 @@ app.delete('/api/admin/companion/assets/:name', auth, admin, async (req, res) =>
   res.json({ ok: true });
 });
 
+// Admin preview of an upload: the user route below needs the requester's own 18+ opt-in, which the admin may not have.
+app.get('/api/admin/companion/assets/:name', auth, admin, async (req, res) => {
+  if (!ASSET.test(req.params.name)) return res.status(400).json({ error: 'bad request' });
+  const { rows: [a] } = await db.query('select mime, data from companion_assets where name = $1', [req.params.name]);
+  if (!a) return res.status(404).json({ error: 'not found' });
+  res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, no-store' }).send(a.data);
+});
+
 app.get('/api/companion/assets/:name', auth, async (req, res) => {
   const u = req.user;
   if (!(approved(u) && u.companion && u.nsfw && u.mature)) return res.status(403).json({ error: 'forbidden' });
@@ -299,11 +310,11 @@ app.put('/api/companion', auth, async (req, res) => {
   const { rows: [u] } = await db.query(
     `update users set affection = greatest(affection, coalesce($2::int, affection)),
        mature = case $3::boolean when true then companion and nsfw when false then false else mature end where id = $1
-     returning email, name, picture, status, companion, nsfw, mature, affection`, [req.user.id, affection ?? null, mature ?? null]);
+     returning email, name, picture, status, companion, nsfw, mature, affection, chat`, [req.user.id, affection ?? null, mature ?? null]);
   res.json({ user: publicUser(u) });
 });
 
-// Study helper chat. The OpenRouter key and the system prompt (CHAT_SYSTEM_PROMPT) live in server env; clients can't send a system message.
+// Study helper chat. The OpenAI key and the system prompt (CHAT_SYSTEM_PROMPT) live in server env; clients can't send a system message.
 const CHAT_PER_MINUTE = 10;
 const chatTimes = new Map(); // user id → recent request times. ponytail: per-process; move to Postgres if Railway runs >1 instance
 const validChat = (m) => Array.isArray(m) && m.length >= 1 && m.length <= 20
@@ -325,7 +336,12 @@ const WARMTH = [
 const EMOTIONS = ['idle', 'talking', 'happy', 'laughing', 'cheering', 'surprised', 'thinking', 'confused', 'disappointed', 'embarrassed', 'angry'];
 const POSES = [[], ['teacher_stand', 'teacher_glasses', 'teacher_pointer'], ['teacher_wink', 'teacher_over_shoulder', 'teacher_hands_behind_head'],
   ['teacher_sultry', 'pinup_skirt_lift']]; // unlocked at tier 1, 2, 3
-const personaFor = (user) => {
+const LANG_RULES = {
+  en: 'Speak English. Use Japanese or Chinese only for the words and examples you are teaching.',
+  ja: 'Speak natural, simple Japanese a learner can follow. After your Japanese, give the English translation on a new line in parentheses.',
+  zh: 'Speak natural, simple Mandarin Chinese in simplified characters. After your Chinese, give the English translation on a new line in parentheses.',
+};
+const personaFor = (user, lang) => {
   const tier = TIERS.findLastIndex((t) => user.affection >= t);
   const adult = user.nsfw && user.mature; // flirting and mature poses wait for the user's own opt-in
   const poses = adult ? POSES.slice(0, tier + 1).flat() : [];
@@ -338,14 +354,16 @@ const personaFor = (user) => {
     `Start every reply with exactly one emotion tag in square brackets from this list, then your reply: ${[...EMOTIONS, ...poses].join(' ')}. `
       + 'For example: [thinking] Hm. Try that again.'
       + (poses.length ? ` The tags after ${EMOTIONS.at(-1)} are playful teacher poses.` : ''),
+    ...(lang ? [`${LANG_RULES[lang]} This overrides any earlier instruction about the language of your replies.`] : []),
   ].join('\n');
 };
 
 app.post('/api/chat', auth, async (req, res) => {
   if (!approved(req.user)) return res.status(403).json({ error: 'not_approved' });
-  const { messages, screen } = req.body ?? {};
-  if (!validChat(messages) || !validScreen(screen)) return res.status(400).json({ error: 'bad request' });
-  if (!OPENROUTER_API_KEY || !CHAT_SYSTEM_PROMPT) return res.status(503).json({ error: 'chat not configured' }); // no prompt = no guardrails, so don't answer
+  if (!req.user.chat) return res.status(403).json({ error: 'no_chat' });
+  const { messages, screen, lang } = req.body ?? {};
+  if (!validChat(messages) || !validScreen(screen) || (lang !== undefined && !Object.hasOwn(LANG_RULES, lang))) return res.status(400).json({ error: 'bad request' });
+  if (!OPENAI_API_KEY || !CHAT_SYSTEM_PROMPT) return res.status(503).json({ error: 'chat not configured' }); // no prompt = no guardrails, so don't answer
   const now = Date.now();
   const recent = (chatTimes.get(req.user.id) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= CHAT_PER_MINUTE) return res.status(429).json({ error: 'slow down' });
@@ -356,15 +374,14 @@ app.post('/api/chat', auth, async (req, res) => {
   if (screen) turns.at(-1).content = `[Lesson screen]\n${screen}\n[/Lesson screen]\n\n${turns.at(-1).content}`;
   let r;
   try {
-    r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
-      headers: { authorization: `Bearer ${OPENROUTER_API_KEY}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${OPENAI_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
-        messages: [{ role: 'system', content: req.user.companion ? `${CHAT_SYSTEM_PROMPT}\n\n${personaFor(req.user)}` : CHAT_SYSTEM_PROMPT }, ...turns],
-        max_tokens: 1500,
-        temperature: 0.3,
-        reasoning: { effort: 'low', exclude: true }, // a reasoning model: keep the thinking short and out of the reply
+        model: OPENAI_MODEL,
+        messages: [{ role: 'system', content: req.user.companion ? `${CHAT_SYSTEM_PROMPT}\n\n${personaFor(req.user, lang)}` : CHAT_SYSTEM_PROMPT }, ...turns],
+        max_completion_tokens: 1500,
+        reasoning_effort: 'low', // a reasoning model: no temperature (it rejects non-default values), thinking kept short
       }),
       signal: AbortSignal.timeout(45_000),
     });
@@ -372,9 +389,9 @@ app.post('/api/chat', auth, async (req, res) => {
     return res.status(504).json({ error: 'chat timed out' });
   }
   const data = await r.json().catch(() => ({}));
-  const reply = data.choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // some hosts inline the thinking
+  const reply = data.choices?.[0]?.message?.content?.trim();
   if (!r.ok || !reply) {
-    console.error('openrouter', r.status, data.error?.message ?? 'empty reply'); // never log the user's messages
+    console.error('openai', r.status, data.error?.message ?? 'empty reply'); // never log the user's messages
     return res.status(r.status === 429 ? 429 : 502).json({ error: 'chat failed' });
   }
   res.json({ reply });
