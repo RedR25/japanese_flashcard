@@ -37,6 +37,20 @@ const toB64 = (file) => new Promise((resolve, reject) => {
 });
 
 const pretty = (n) => n.replace(/_/g, ' ');
+const adminsOnly = <div className="mx-auto max-w-2xl rounded-3xl border border-fg/10 bg-fg/[0.03] p-8 text-center text-sm text-muted">Admins only.</div>;
+const accessHint = <> Admin sits behind Cloudflare Access: <a href="/api/admin/unlock" className="font-semibold underline underline-offset-2">sign in to Access</a>, then you’re sent back here.</>;
+
+// One section per avatar; Makoto is the only one so far.
+export function Avatars({ account }) {
+  if (!account.user?.isAdmin) return adminsOnly;
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-3xl font-semibold tracking-tight">Avatars</h1>
+      <p className="mt-1.5 text-sm text-muted">Their images. Who gets an avatar is set per person in Manage access.</p>
+      <Assets />
+    </div>
+  );
+}
 
 function Assets() {
   const [assets, setAssets] = useState(null);
@@ -95,13 +109,13 @@ function Assets() {
   const extra = assets?.filter((a) => !SLOT_NAMES.has(a.name)) ?? [];
 
   return (
-    <section className="mt-10">
+    <section className="mt-8">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">Makoto’s images</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Makoto</h2>
         {assets && <span className="text-xs text-muted">{SLOTS.filter((s) => byName.has(s.name)).length} of {SLOTS.length} uploaded</span>}
       </div>
       <p className="mt-1.5 text-xs text-muted">Served only to users with Avatar + 18+ who opted in themselves.</p>
-      {error && <p role="alert" className="mt-3 flex items-center gap-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error} <button type="button" onClick={load} className="font-semibold underline underline-offset-2">Retry</button></p>}
+      {error && <p role="alert" className="mt-3 flex items-center gap-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal"><span>{error}{assets === null && accessHint}</span> <button type="button" onClick={load} className="font-semibold underline underline-offset-2">Retry</button></p>}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {SLOTS.map((s) => {
           const a = byName.get(s.name);
@@ -200,9 +214,7 @@ export default function Admin({ account }) {
     }
   };
 
-  if (!isAdmin) {
-    return <div className="mx-auto max-w-2xl rounded-3xl border border-fg/10 bg-fg/[0.03] p-8 text-center text-sm text-muted">Admins only.</div>;
-  }
+  if (!isAdmin) return adminsOnly;
 
   const count = (s) => users?.filter((u) => u.status === s).length ?? 0;
   const rows = users?.filter((u) => u.status === tab) ?? [];
@@ -224,7 +236,7 @@ export default function Admin({ account }) {
       {error && (
         <p role="alert" className="mt-3 rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">
           {error}
-          {users === null && <> Admin sits behind Cloudflare Access: <a href="/api/admin/unlock" className="font-semibold underline underline-offset-2">sign in to Access</a>, then you’re sent back here.</>}
+          {users === null && accessHint}
         </p>
       )}
 
@@ -258,8 +270,6 @@ export default function Admin({ account }) {
           </li>
         ))}
       </ul>
-
-      <Assets />
     </div>
   );
 }

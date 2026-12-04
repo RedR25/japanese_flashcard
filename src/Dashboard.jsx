@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Crosshair, Layers, LayoutDashboard, LayoutGrid, Rocket, Search as SearchIcon, Settings, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Crosshair, Images, Layers, LayoutDashboard, LayoutGrid, Rocket, Search as SearchIcon, Settings, ShieldCheck } from 'lucide-react';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
 import { norm } from './asteroids-logic.js';
 import { VOCAB, learnedIn, wordsIn } from './vocab';
@@ -74,6 +74,7 @@ export function Shell({ here, account, known, lesson, children }) {
             {user?.isAdmin && group('Admin')}
             {user?.isAdmin && link('#/admin', 'admin', 'Manage access', <ShieldCheck size={18} className="shrink-0" />,
               user.pendingCount > 0 && <span className="ml-auto rounded-full bg-seal px-1.5 text-[11px] font-semibold text-white">{user.pendingCount}</span>)}
+            {user?.isAdmin && link('#/admin/avatars', 'avatars', 'Avatars', <Images size={18} className="shrink-0" />)}
             {group('You')}
             {link('#/settings', 'settings', 'Settings', <Settings size={18} className="shrink-0" />)}
           </nav>

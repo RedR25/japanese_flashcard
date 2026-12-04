@@ -4,7 +4,7 @@ import { DECKS, READINGS, fontOf, getDeck, langAttr, withReading } from './decks
 import { AuthDialog, useAccount } from './account';
 import Landing from './Landing';
 import Asteroids from './Asteroids';
-import Admin from './Admin';
+import Admin, { Avatars } from './Admin';
 import Settings from './Settings';
 import Dashboard, { Emblem, Panel, Shell } from './Dashboard';
 import { browseLesson, studyLesson } from './lesson';
@@ -73,7 +73,7 @@ export default function App() {
   const [lesson, setLesson] = useState(null); // the open card or deck as text, for the study helper (lesson.js)
   const deck = route[0] === 'd' && withReading(getDeck(route[1]), reading);
   const play = route[0] === 'play';
-  const admin = route[0] === 'admin';
+  const admin = route[0] === 'admin' && (route[1] === 'avatars' ? 'avatars' : 'admin');
   const range = route[0] === 'range';
   const settings = route[0] === 'settings';
   const vocab = route[0] === 'v' && VOCAB.find((l) => l.id === route[1]);
@@ -90,8 +90,9 @@ export default function App() {
     page = deck || vocab || play || range || admin || settings ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;
   } else {
     page = (
-      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin ? 'admin' : settings ? 'settings' : 'home'} account={account} known={known} lesson={lesson}>
-        {admin ? <Admin account={account} />
+      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin || (settings ? 'settings' : 'home')} account={account} known={known} lesson={lesson}>
+        {admin === 'avatars' ? <Avatars account={account} />
+          : admin ? <Admin account={account} />
           : settings ? <Settings theme={theme} setTheme={setTheme} account={account} />
           : play ? <Asteroids key={route[1] || ''} initialDeck={getDeck(route[1])?.id} reading={reading} setReading={chooseReading} />
           : range ? <Suspense fallback={<Loading />}><Range /></Suspense>
