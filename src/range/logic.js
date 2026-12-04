@@ -33,16 +33,19 @@ export const usable = (words, from, to) => words.filter((w) => w[from] && w[to] 
 // 日本語 side is kanji, so kana-only words (はい) only play on Kana.
 export const gamePairAllowed = (lang, from, to) => pairAllowed(lang, from, to) && !(LANG[from] && LANG[to] && LANG[from] !== LANG[to]);
 const KANJI = /[㐀-䶿一-鿿豈-﫿]/;
+// A Show side needs a partner under gamePairAllowed (N5 has none for 中文); else take the level's default.
+export const fixFrom = (lang, from, fallback, sides = WORD_SIDES) => (sides.some((id) => gamePairAllowed(lang, from, id)) ? from : fallback);
 export const playable = (words, from, to) => usable(words, from, to).filter((w) => (from !== 'ja' && to !== 'ja') || KANJI.test(w.ja));
 
-// ---- A run ----
-
-// The reading shown under 中文/日本語, unless it just repeats the text (kana-only words) or is the answer itself.
-export const HINT = { zh: 'pinyin', ja: 'kana' };
+// The reading flashcards show under 中文/日本語 (not used by the games), unless it just repeats the text (kana-only
+// words) or is the answer itself.
+const HINT = { zh: 'pinyin', ja: 'kana' };
 export const hintFor = (word, side, other) => {
   const h = HINT[side];
   return h && h !== other && word[h] && word[h] !== word[side] ? word[h] : null;
 };
+
+// ---- A run ----
 
 const shuffle = (a, rand) => {
   const b = [...a];

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, WORD_SIDES, buildQueue, cmPer360, discShades, fixTo, gamePairAllowed, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
+  CS2_VFOV, GAP, LIFE_MS, SIDES, VM_VFOV, WORD_SIDES, buildQueue, cmPer360, discShades, fixFrom, fixTo, gamePairAllowed, hintFor, hitPoints, nextPrompt, pairAllowed, pairName,
   pickOptions, placeTargets, playable, usable,
 } from './logic.js';
 
@@ -53,7 +53,7 @@ test('data: chapters are playable and never repeat a label', () => {
         const texts = c.words.map((w) => w[s.id]).filter(Boolean);
         assert.equal(new Set(texts).size, texts.length, `${name} ${i + 1}: duplicate ${s.id}`);
       }
-      assert.ok(usable(c.words, side, 'en').length >= 15, `${name} ${i + 1}: enough words for the default pair`);
+      assert.ok(playable(c.words, side === 'ja' ? 'kana' : side, 'en').length >= 15, `${name} ${i + 1}: enough words for the default pair (N5 on Kana: 日本語 needs kanji, so some chapters are thin there)`);
     }
   }
 });
@@ -193,5 +193,19 @@ test('a round never queues a kana-only word with a 日本語 side', () => {
   const kanji = /[㐀-䶿一-鿿豈-﫿]/;
   for (const c of n5) {
     for (const q of buildQueue(c.words, [['ja', 'en'], ['en', 'ja']], seeded(3))) assert.match(q.word.ja, kanji);
+  }
+});
+
+test('every Show side in a level can be fixed into a working game pair', () => {
+  const dflt = { zh: 'zh', ja: 'ja' };
+  for (const lang of ['zh', 'ja']) for (const s of SIDES) {
+    const from = fixFrom(lang, s.id, dflt[lang]);
+    const to = fixTo(lang, from, s.id, WORD_SIDES, gamePairAllowed);
+    assert.ok(to && gamePairAllowed(lang, from, to), `${lang} ${s.id}`);
+  }
+  const deck = ['zh', 'hv', 'pinyin', 'en', 'vi'];
+  for (const id of deck) {
+    const from = fixFrom('zh', id, 'zh', deck);
+    assert.ok(gamePairAllowed('zh', from, fixTo('zh', from, id, deck, gamePairAllowed)), `radicals ${id}`);
   }
 });

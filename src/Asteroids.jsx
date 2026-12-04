@@ -3,7 +3,7 @@ import { ArrowLeft, Heart, Pause, Rocket } from 'lucide-react';
 import { DECKS, READINGS, fontOf, getDeck, langAttr, withReading } from './decks';
 import { acceptFor, norm, pickTarget, promptSize, vocabCards } from './asteroids-logic.js';
 import { VOCAB } from './vocab.js';
-import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixTo, gamePairAllowed } from './range/logic.js';
+import { FONT, LANG_ATTR, SIDES, WORD_SIDES, fixFrom, fixTo, gamePairAllowed } from './range/logic.js';
 import { emit } from './companion/store.js';
 
 // Typing game: asteroids carry a prompt; type its match to shoot it before it reaches the ground.
@@ -41,7 +41,7 @@ const vocabPick = (id, saved) => {
   const mine = saved?.level === level.id ? saved : null;
   const [df, dt] = DEFAULT_PAIR[level.id];
   const side = (s, fallback) => (WORD_SIDES.includes(s) ? s : fallback);
-  const from = side(mine?.from, df);
+  const from = fixFrom(level.lang, side(mine?.from, df), df);
   return { level: level.id, chapter: Number.isInteger(mine?.chapter) && mine.chapter >= 0 ? mine.chapter : 0, from, to: fixTo(level.lang, from, side(mine?.to, dt), WORD_SIDES, gamePairAllowed) };
 };
 // Each level's chapters load once, when it's first picked.
@@ -148,7 +148,7 @@ function Setup({ setup, setSetup, reading, setReading, onStart, level, chapters,
 
           <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Show → Type</h2>
           <div className="rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
-            {[['Show', v.from, (id) => patch({ from: id, to: fixTo(level.lang, id, v.to, WORD_SIDES, gamePairAllowed) }), () => true],
+            {[['Show', v.from, (id) => patch({ from: id, to: fixTo(level.lang, id, v.to, WORD_SIDES, gamePairAllowed) }), (id) => WORD_SIDES.some((o) => gamePairAllowed(level.lang, id, o))],
               ['Type', v.to, (id) => patch({ to: id }), (id) => gamePairAllowed(level.lang, v.from, id)]].map(([name, value, pick, ok]) => (
               <div key={name} role="group" aria-label={name} className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center">
                 <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">{name}</span>

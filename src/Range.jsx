@@ -4,7 +4,7 @@ import hsk1 from './data/range/hsk1.js';
 import n5 from './data/range/n5.js';
 import { DECK_LEVELS } from './range/deckLevels.js';
 import Game, { Boards, Crosshair } from './range/Game.jsx';
-import { FONT, GAP, LANG_ATTR, SIDES, STILL, WORD_SIDES, cmPer360, discShades, fixTo, gamePairAllowed, getBoards, pairName, playable } from './range/logic.js';
+import { FONT, GAP, LANG_ATTR, SIDES, STILL, WORD_SIDES, cmPer360, discShades, fixFrom, fixTo, gamePairAllowed, getBoards, pairName, playable } from './range/logic.js';
 
 // Word Range lobby: pick a level, a chapter, how words are shown (Show → Shoot) or a mix of pairs, and the aim
 // settings, with the leaderboards in a rail down the right. Launch opens the 3D range (range/Game.jsx).
@@ -52,7 +52,11 @@ const initial = () => {
 };
 
 // A saved side may not exist in this level (Romaji in HSK 1): fall back to its first side.
-const sideOf = (l, id) => (l.sides.includes(id) ? id : l.sides[0]);
+// A saved side may not exist in this level, or have no partner there (N5 can't show 中文): take the level's own start.
+const sideOf = (l, id) => {
+  const home = { hsk1: 'zh', n5: 'ja' }[l.id] ?? l.sides[0];
+  return fixFrom(l.lang, l.sides.includes(id) ? id : home, home, l.sides);
+};
 
 const Heading = ({ children }) => <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted">{children}</h2>;
 const Say = ({ side, className = '', children }) => <span lang={LANG_ATTR[side]} className={`${FONT[side] || ''} ${className}`}>{children}</span>;
@@ -85,7 +89,7 @@ export default function Range() {
     return () => { live = false; };
   }, [board, playing]);
   const mine = boards?.mine ?? {};
-  const from = sideOf(level, s.from); // a saved side may not exist in this level
+  const from = sideOf(level, s.from);
   const to = fixTo(level.lang, from, s.to, level.sides, gamePairAllowed); // a saved pair may not suit this level (N5 needs Japanese on one side)
   const pair = `${from}>${to}`;
   const words = playable(chapter.words, from, to);
@@ -135,7 +139,7 @@ export default function Range() {
 
         <Heading>Show → Shoot</Heading>
         <div className="rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
-          {[['Show', from, (id) => update({ from: id, to: fixTo(level.lang, id, to, level.sides, gamePairAllowed) }), () => true],
+          {[['Show', from, (id) => update({ from: id, to: fixTo(level.lang, id, to, level.sides, gamePairAllowed) }), (id) => level.sides.some((o) => gamePairAllowed(level.lang, id, o))],
             ['Shoot', to, (id) => update({ to: id }), (id) => gamePairAllowed(level.lang, from, id)]].map(([name, value, pick, ok]) => (
             <div key={name} role="group" aria-label={name} className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center">
               <span className="w-14 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">{name}</span>
@@ -156,7 +160,7 @@ export default function Range() {
               : <span className="text-sm text-muted">No words in this chapter work for this pair.</span>}
             <span className="ml-auto text-xs tabular-nums text-muted">{words.length} of {chapter.words.length} words work for this pair</span>
           </div>
-          <p className="mt-2 text-xs text-muted/70">One side has to be {LANG_NAME[level.lang]} for {level.title}.</p>
+          <p className="mt-2 text-xs text-muted/70">One side has to be {LANG_NAME[level.lang]} for {level.title}, and no other language's script.</p>
         </div>
 
         <Heading>Mix</Heading>
