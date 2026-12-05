@@ -120,7 +120,7 @@ export const COMPARE = [
     ],
     faq: [
       ['Are へ and ヘ the same character?', 'No: へ is hiragana and ヘ is katakana, both read he. They look practically identical, so context decides: ヘ sits among other katakana in a loanword or name, へ among hiragana. On its own, へ is usually the particle that marks direction, read e.'],
-      ['Why do some hiragana and katakana look the same?', 'Both scripts grew out of kanji. Hiragana came from cursive forms of whole kanji and katakana mostly from parts of kanji, so a pair from the same kanji can end up alike: か and カ both come from 加. も and モ (from 毛) and や and ヤ (from 也) are two more such pairs.'],
+      ['Why do some hiragana and katakana look the same?', 'Both scripts grew out of kanji. Hiragana came from cursive forms of whole kanji and katakana mostly from parts of kanji, so a pair from the same kanji can end up alike: か and カ both come from the kanji 加. も and モ both come from the kanji 毛: the long stroke of も sticks up above the top line and curves up at the bottom, while that of モ starts at the top line and turns flat to the right. や and ヤ both come from the kanji 也, and や has a small separate stroke that ヤ lacks.'],
       ['How can I tell which script a word is in?', 'Look at its neighbours. Katakana words are mostly loanwords and often have the long-vowel mark ー, as in セーター (sētā, sweater); hiragana sits next to kanji or spells whole native words, such as より (yori, than).'],
     ],
     related: ['/learn/hiragana/', '/learn/katakana/', K('shi-tsu-so-n'), H('sa-ki-chi')],
@@ -237,7 +237,7 @@ export const COMPARE = [
     faq: [
       ['What is the difference between は and ほ?', 'ほ has two horizontal lines on the right, and its vertical line stops at the top one; は has one, and its vertical line pokes up through it.'],
       ['How many strokes do は and ほ have?', 'は has three and ほ has four.'],
-      ['Why is は sometimes read wa?', 'When it is the topic particle, は is read wa, as in これは (kore wa, this is), and greetings built on it keep that wa, as in こんにちは (konnichiwa). Otherwise it is read ha, as in はい (hai, yes).'],
+      ['Why is は sometimes read wa?', 'When it is the topic particle, は is read wa, as in これは (kore wa, as for this), and greetings built on it keep that wa, as in こんにちは (konnichiwa). Otherwise it is read ha, as in はい (hai, yes).'],
     ],
     related: ['/learn/hiragana/', H('sa-ki-chi'), H('a-vs-o')],
   }),
