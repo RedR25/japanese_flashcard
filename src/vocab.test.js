@@ -22,6 +22,7 @@ test('every word gets its own server-valid id, and the sidebar totals match the 
     assert.ok(ids.every((id) => CARD_ID.test(id) && id.startsWith(`${level.id}-`)), level.id);
     assert.equal(new Set(ids).size, words.length, `${level.id}: no two words share an id`);
     assert.equal(level.words, words.length, `${level.id}: words is the list's size`);
+    assert.equal(level.chapters, lists[level.id].length, `${level.id}: chapters is the list's chapter count`);
   }
   assert.deepEqual(VOCAB.map(wordsIn), [668, 300]);
   const hello = lists.hsk1[0].words[0];

@@ -1,7 +1,8 @@
 // Build-time files for search engines and LLM crawlers, most of which don't run JavaScript. Once `vite build` has
 // written dist:
 // - the landing page is rendered with React into dist/index.html's #root, as a logged-out visitor sees it (main.jsx's
-//   createRoot replaces it; index.html hides it before first paint for deep links and probable members);
+//   createRoot replaces it; index.html hides it before first paint for deep links and probable members), and its FAQ
+//   (src/faq.js) is added to <head> as FAQPage JSON-LD;
 // - each /learn/ page (seo/pages.js, and seo/extra.js's pages nested under them) is written as HTML and as a Markdown
 //   twin (index.md) from the same model, plus /learn/ (with its own twin), 404.html, sitemap.xml, llms.txt and
 //   llms-full.txt (every learn page in one Markdown file).
@@ -13,6 +14,7 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { ABOUT, INDEX, ORG, PAGES, SITE } from './pages.js';
 import { EXTRA } from './extra.js';
+import { FAQ, answerText } from '../src/faq.js';
 
 const ROOT = '<div id="root"></div>';
 
@@ -325,9 +327,17 @@ export default function seo() {
       if (error) return; // the build failed: leave its error alone
       const html = await readFile(join(out, 'index.html'), 'utf8');
       if (!html.includes(ROOT)) throw new Error(`seo: dist/index.html has no empty ${ROOT} to prerender into`);
+      if (!html.includes('</head>')) throw new Error('seo: dist/index.html has no </head> for the FAQ JSON-LD');
       const page = await landing(root);
+      // The landing FAQ's JSON-LD is added here, from the same src/faq.js the page renders, rather than kept in
+      // index.html by hand, so its counts can't drift from the data.
+      const faq = {
+        '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${SITE}/#faq`,
+        mainEntity: FAQ.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: answerText(a) } })),
+      };
       await Promise.all([
-        write('index.html', html.replace(ROOT, () => `<div id="root">${page}</div>`)),
+        write('index.html', html.replace(ROOT, () => `<div id="root">${page}</div>`)
+          .replace('</head>', () => `  <script type="application/ld+json">${json(faq)}</script>\n</head>`)),
         ...[...PAGES, ...EXTRA].flatMap((p) => [write(`${p.path}index.html`, pageHtml(p)), write(`${p.path}index.md`, pageMd(p))]),
         write(`${INDEX.path}index.html`, indexHtml()),
         write(`${INDEX.path}index.md`, indexMd()),

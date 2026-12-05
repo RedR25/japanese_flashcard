@@ -2,15 +2,16 @@ import { FONT, LANG_ATTR, WORD_SIDES, fixTo, hintFor, usable } from './range/log
 
 // Vocabulary, split by language: each language's word lists (the Word Range lists) studied as flip cards, one chapter
 // at a time, in the pair of sides you pick (中文 → English, English → 中文, 日本語 → Tiếng Việt…). A language's lists load
-// only when it's opened. More levels (HSK 2, N4…) go in its levels.
+// only when it's opened, so a level's word and chapter counts are copied here (vocab.test.js holds them to the lists).
+// More levels (HSK 2, N4…) go in its levels.
 export const VOCAB = [
   {
     id: 'ja', lang: 'ja', title: 'Japanese', native: '日本語', emblem: '語', colors: ['#22d3ee', '#6366f1'], pair: ['ja', 'en'],
-    levels: [{ id: 'n5', lang: 'ja', title: 'JLPT N5', words: 668, load: () => import('./data/range/n5.js') }],
+    levels: [{ id: 'n5', lang: 'ja', title: 'JLPT N5', words: 668, chapters: 34, load: () => import('./data/range/n5.js') }],
   },
   {
     id: 'zh', lang: 'zh', title: 'Chinese', native: '中文', emblem: '词', colors: ['#ef4444', '#f59e0b'], pair: ['zh', 'en'],
-    levels: [{ id: 'hsk1', lang: 'zh', title: 'HSK 1', words: 300, load: () => import('./data/range/hsk1.js') }],
+    levels: [{ id: 'hsk1', lang: 'zh', title: 'HSK 1', words: 300, chapters: 15, load: () => import('./data/range/hsk1.js') }],
   },
 ];
 

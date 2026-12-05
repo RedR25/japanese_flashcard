@@ -10,6 +10,7 @@ import { FORMS, GLOSS, KANGXI, RADICAL_PAGES } from './radicals.js';
 import { TOPIC_PAGES } from './topics.js';
 import n5 from '../src/data/range/n5.js';
 import hsk1 from '../src/data/range/hsk1.js';
+import { FAQ, answerText } from '../src/faq.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
@@ -245,10 +246,27 @@ test('the landing page footer links to every learn page', () => {
   assert.deepEqual(links.toSorted(), [INDEX.path, ...PAGES.map((p) => p.path)].toSorted());
 });
 
+test('the landing FAQ has 5 answers whose links are learn pages and whose JSON-LD text has no link markup', () => {
+  assert.equal(FAQ.length, 5);
+  for (const { q, a } of FAQ) {
+    for (const [, href] of a.filter(Array.isArray)) assert.ok(BY_PATH.has(href), `${q} → ${href}`);
+    assert.doesNotMatch(q + answerText(a), /\]\(/, q);
+  }
+});
+
+test('the landing FAQ’s levels answer states the word lists’ real counts', () => {
+  // Counted from the lists here, not read off VOCAB, so a stale copied count fails.
+  const levels = answerText(FAQ.find((f) => f.q.includes('levels')).a);
+  for (const [name, list] of [['JLPT N5', n5], ['HSK 1', hsk1]]) {
+    const words = list.reduce((n, c) => n + c.words.length, 0);
+    assert.ok(levels.includes(`${name} (${words} words in ${list.length} chapters`), `${name}: ${levels}`);
+  }
+});
+
 test('no invite-only copy or app-only features leak into the public SEO layer', () => {
-  // Every seo module, so the topic modules extra.js gathers are covered too.
+  // Every seo module, so the topic modules extra.js gathers are covered too, and the landing FAQ build.js turns into JSON-LD.
   const seo = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => `seo/${f}`);
-  for (const f of [...seo, 'index.html']) {
+  for (const f of [...seo, 'index.html', 'src/faq.js']) {
     assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /invite-only|makoto|companion|avatar|18\+|nsfw|\bmature\b|\bchat\b/i, f);
   }
 });

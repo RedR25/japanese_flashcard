@@ -3,6 +3,7 @@ import Ad from './Ad';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
 import { VOCAB, learnedIn as wordsLearned, wordsIn } from './vocab';
 import { UserMenu } from './account';
+import { FAQ } from './faq';
 
 // Fan layout, left → right; `lift` drops the outer cards (% of card height). Colors and glyphs live on the decks.
 const LOOK = {
@@ -60,7 +61,7 @@ export default function Landing({ known, account, openAuth: setAuth }) {
             50 Chinese radicals · Bộ thủ
           </button>
           <h1 className="mx-auto mt-6 max-w-3xl text-balance text-[2.6rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl md:text-7xl">
-            <span className="font-display font-normal italic tracking-normal text-seal">Actually</span> learn your kana
+            <span className="font-display font-normal italic tracking-normal text-seal">Actually</span> learn your kana and radicals
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-balance text-base text-muted sm:text-lg">
             Hiragana, katakana, 50 common Chinese radicals, and JLPT N5 and HSK 1 vocabulary. Get one wrong and it comes back a few cards later,
@@ -142,6 +143,22 @@ export default function Landing({ known, account, openAuth: setAuth }) {
             <button onClick={() => setAuth('signup')} className="mt-2 rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Request access</button>
           </div>
         )}
+      </section>
+
+      {/* Plain text and plain hrefs, no accordion: it's prerendered, so crawlers read the answers and follow the links. */}
+      <section id="faq" className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-20 sm:px-6">
+        <SectionTitle kicker="FAQ" title="Questions, answered" />
+        <div className="mt-10 divide-y divide-fg/10 rounded-[28px] border border-fg/10 bg-fg/[0.03]">
+          {FAQ.map(({ q, a }) => (
+            <div key={q} className="p-6 sm:p-8">
+              <h3 className="text-lg font-semibold">{q}</h3>
+              <p className="mt-2 max-w-3xl text-muted">
+                {a.map((part) => (typeof part === 'string' ? part
+                  : <a key={part[1]} href={part[1]} className="font-medium text-ink underline underline-offset-2 transition hover:text-seal">{part[0]}</a>))}
+              </p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <footer className="border-t border-fg/5 px-4 py-8 text-center text-xs text-muted">
