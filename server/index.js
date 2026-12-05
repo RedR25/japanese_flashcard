@@ -47,6 +47,13 @@ await db.query(`
     data bytea not null,
     updated_at timestamptz not null default now()
   );
+  -- App-wide settings the admin changes in the app, not in env: which chat provider answers, and each one's API key.
+  -- ponytail: keys sit in plain text here, the same trust as Railway env; encrypt with a master key if DB dumps leave Railway.
+  create table if not exists app_settings (
+    key text primary key,
+    value text not null,
+    updated_at timestamptz not null default now()
+  );
   create table if not exists sessions (
     token_hash text primary key,
     user_id bigint not null references users(id) on delete cascade,
@@ -219,7 +226,7 @@ app.put('/api/progress', auth, async (req, res) => {
 
 // Cloudflare Access (Zero Trust) guards /api/admin/* at the edge. When the admin page can't load it links here: the
 // visit passes through Access's sign-in, and once that's done this just sends the browser back to the admin page.
-app.get('/api/admin/unlock', (_req, res) => res.redirect('/#/admin'));
+app.get('/api/admin/unlock', (req, res) => res.redirect(req.query.to === 'settings' ? '/#/settings' : '/#/admin')); // fixed targets: no open redirect
 
 app.get('/api/admin/users', auth, admin, async (_req, res) => {
   const { rows } = await db.query(
@@ -315,7 +322,51 @@ app.put('/api/companion', auth, async (req, res) => {
   res.json({ user: publicUser(u) });
 });
 
-// Study helper chat. The OpenAI key and the system prompt (CHAT_SYSTEM_PROMPT) live in server env; clients can't send a system message.
+// Chat providers. Both speak OpenAI's chat completions (Meta's Muse: dev.meta.ai/docs/protocols/chat-completions). The admin
+// picks the active one and sets the keys in Settings (app_settings); OPENAI_API_KEY in env still works as OpenAI's fallback.
+const LLMS = {
+  openai: { name: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: OPENAI_MODEL, env: OPENAI_API_KEY },
+  muse: { name: 'Meta Muse', url: 'https://api.meta.ai/v1/chat/completions', model: 'muse-spark-1.3' },
+};
+const readSettings = async () => Object.fromEntries((await db.query('select key, value from app_settings')).rows.map((r) => [r.key, r.value]));
+const llmOf = (s) => { const id = Object.hasOwn(LLMS, s.llm) ? s.llm : 'openai'; return { id, ...LLMS[id], key: s[`${id}_key`] ?? LLMS[id].env }; };
+// What the admin sees: the active provider, and per provider its model and only the last 4 characters of its key.
+const llmView = (s) => ({
+  provider: llmOf(s).id,
+  providers: Object.entries(LLMS).map(([id, p]) => {
+    const key = s[`${id}_key`] ?? p.env;
+    return { id, name: p.name, model: p.model, key: key ? `…${key.slice(-4)}` : null, fromEnv: !s[`${id}_key`] && !!p.env };
+  }),
+});
+const validKey = (v) => v === null || (typeof v === 'string' && /^[\x21-\x7e]{8,500}$/.test(v)); // printable, no spaces; null removes it
+
+app.get('/api/admin/llm', auth, admin, async (_req, res) => res.json(llmView(await readSettings())));
+
+// { provider?: 'openai' | 'muse', keys?: { [provider]: string | null } }
+app.put('/api/admin/llm', auth, admin, async (req, res) => {
+  const { provider, keys = {}, ...rest } = req.body ?? {};
+  const entries = keys && typeof keys === 'object' && !Array.isArray(keys) ? Object.entries(keys) : null;
+  if (Object.keys(rest).length || !entries || (provider === undefined && !entries.length) || (provider !== undefined && !Object.hasOwn(LLMS, provider))
+    || !entries.every(([id, v]) => Object.hasOwn(LLMS, id) && validKey(v))) return res.status(400).json({ error: 'bad request' });
+  const sets = [...(provider ? [['llm', provider]] : []), ...entries.filter(([, v]) => v !== null).map(([id, v]) => [`${id}_key`, v])];
+  const client = await db.connect();
+  try {
+    await client.query('begin');
+    for (const [k, v] of sets) {
+      await client.query('insert into app_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()', [k, v]);
+    }
+    await client.query('delete from app_settings where key = any($1)', [entries.filter(([, v]) => v === null).map(([id]) => `${id}_key`)]);
+    await client.query('commit');
+  } catch (e) {
+    await client.query('rollback');
+    throw e;
+  } finally {
+    client.release();
+  }
+  res.json(llmView(await readSettings()));
+});
+
+// Study helper chat. The keys and the system prompt (CHAT_SYSTEM_PROMPT) stay on the server; clients can't send a system message.
 const CHAT_PER_MINUTE = 10;
 const chatTimes = new Map(); // user id → recent request times. ponytail: per-process; move to Postgres if Railway runs >1 instance
 const validChat = (m) => Array.isArray(m) && m.length >= 1 && m.length <= 20
@@ -364,7 +415,8 @@ app.post('/api/chat', auth, async (req, res) => {
   if (!canChat(req.user)) return res.status(403).json({ error: 'no_chat' });
   const { messages, screen, lang } = req.body ?? {};
   if (!validChat(messages) || !validScreen(screen) || (lang !== undefined && !(typeof lang === 'string' && Object.hasOwn(LANG_RULES, lang)))) return res.status(400).json({ error: 'bad request' });
-  if (!OPENAI_API_KEY || !CHAT_SYSTEM_PROMPT) return res.status(503).json({ error: 'chat not configured' }); // no prompt = no guardrails, so don't answer
+  const llm = llmOf(await readSettings());
+  if (!llm.key || !CHAT_SYSTEM_PROMPT) return res.status(503).json({ error: 'chat not configured' }); // no prompt = no guardrails, so don't answer
   const now = Date.now();
   const recent = (chatTimes.get(req.user.id) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= CHAT_PER_MINUTE) return res.status(429).json({ error: 'slow down' });
@@ -375,14 +427,14 @@ app.post('/api/chat', auth, async (req, res) => {
   if (screen) turns.at(-1).content = `[Lesson screen]\n${screen}\n[/Lesson screen]\n\n${turns.at(-1).content}`;
   let r;
   try {
-    r = await fetch('https://api.openai.com/v1/chat/completions', {
+    r = await fetch(llm.url, {
       method: 'POST',
-      headers: { authorization: `Bearer ${OPENAI_API_KEY}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${llm.key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: OPENAI_MODEL,
+        model: llm.model,
         messages: [{ role: 'system', content: req.user.companion ? `${CHAT_SYSTEM_PROMPT}\n\n${personaFor(req.user, lang)}` : CHAT_SYSTEM_PROMPT }, ...turns],
-        max_completion_tokens: 1500,
-        reasoning_effort: 'low', // a reasoning model: no temperature (it rejects non-default values), thinking kept short
+        max_completion_tokens: 1500, // includes the model's thinking
+        reasoning_effort: 'low', // both are reasoning models: no temperature, thinking kept short (Muse Spark defaults to high)
       }),
       signal: AbortSignal.timeout(45_000),
     });
@@ -392,9 +444,9 @@ app.post('/api/chat', auth, async (req, res) => {
   const data = await r.json().catch(() => ({}));
   const reply = data.choices?.[0]?.message?.content?.trim();
   if (!r.ok || !reply) {
-    console.error('openai', r.status, data.error?.message ?? `empty reply (finish_reason ${data.choices?.[0]?.finish_reason})`); // never log the user's messages
-    // 429 is also how OpenAI reports a used-up balance; that isn't "wait a minute", so report it as switched off.
-    if (data.error?.code === 'insufficient_quota' || data.error?.type === 'insufficient_quota') return res.status(503).json({ error: 'chat unavailable' });
+    console.error(llm.id, r.status, data.error?.message ?? `empty reply (finish_reason ${data.choices?.[0]?.finish_reason})`); // never log the user's messages
+    // A used-up balance (OpenAI: 429 insufficient_quota; Meta: 402 billing_error) isn't "wait a minute": report it as switched off.
+    if (r.status === 402 || data.error?.code === 'insufficient_quota' || data.error?.type === 'insufficient_quota') return res.status(503).json({ error: 'chat unavailable' });
     return res.status(r.status === 429 ? 429 : 502).json({ error: 'chat failed' });
   }
   res.json({ reply });

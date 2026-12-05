@@ -70,6 +70,34 @@ test('auth, validation and progress round-trip', async () => {
   await db.query('delete from users where id = $1', [u.id]);
 });
 
+test('chat provider and keys: admins only, validated, the key never comes back', async () => {
+  const admin = await seed('admin@example.com', 'pending');
+  const member = await seed(`llm-${crypto.randomUUID()}@example.com`, 'approved');
+  const get = (c) => fetch(`${API}/api/admin/llm`, { headers: c });
+  const put = (c, body) => fetch(`${API}/api/admin/llm`, { method: 'PUT', headers: { ...c, ...json }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await get(member.cookie)).status, 403, 'members cannot read it');
+    assert.equal((await put(member.cookie, { provider: 'muse' })).status, 403, 'or change it');
+    const start = await (await get(admin.cookie)).json();
+    assert.deepEqual([start.provider, start.providers.map((p) => p.id)], ['openai', ['openai', 'muse']], 'OpenAI until the admin picks');
+    for (const bad of [{}, { provider: 'claude' }, { keys: { claude: 'abcdefgh1' } }, { keys: { muse: 'short' } }, { keys: { muse: 'has a space in it' } },
+      { keys: ['LLM_1_abcdefgh'] }, { keys: { muse: 5 } }, { keys: null }, { provider: 'muse', model: 'x' }]) {
+      assert.equal((await put(admin.cookie, bad)).status, 400, JSON.stringify(bad));
+    }
+    const secret = `LLM_123_${crypto.randomBytes(12).toString('hex')}`;
+    const set = await (await put(admin.cookie, { provider: 'muse', keys: { muse: secret } })).json();
+    const muse = set.providers.find((p) => p.id === 'muse');
+    assert.deepEqual([set.provider, muse.model, muse.key, muse.fromEnv], ['muse', 'muse-spark-1.3', `…${secret.slice(-4)}`, false]);
+    assert.ok(!JSON.stringify(await (await get(admin.cookie)).json()).includes(secret.slice(0, -4)), 'only the last 4 characters come back');
+    assert.equal((await db.query("select value from app_settings where key = 'muse_key'")).rows[0].value, secret);
+    const cleared = await (await put(admin.cookie, { keys: { muse: null } })).json();
+    assert.deepEqual([cleared.provider, cleared.providers.find((p) => p.id === 'muse').key], ['muse', null], 'removing a key keeps the choice');
+  } finally {
+    await db.query("delete from app_settings where key in ('llm', 'openai_key', 'muse_key')");
+    await db.query('delete from users where id = any($1)', [[admin.id, member.id]]);
+  }
+});
+
 test('whitelist: pending is blocked, admin approves', async () => {
   const admin = await seed('admin@example.com', 'pending'); // ADMIN_EMAILS makes this approved regardless of the row
   const user = await seed('pending@example.com', 'pending');

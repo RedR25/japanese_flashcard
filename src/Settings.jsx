@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { tierProgress } from './companion/logic.js';
 import { saveCompanion, setLang, setShow, useCompanion } from './companion/store.js';
@@ -95,6 +95,66 @@ function Companion({ account }) {
   );
 }
 
+// GET with no body, PUT with one. Behind Cloudflare Access, so a locked session fails the fetch itself.
+const llmApi = async (body) => {
+  const res = await fetch('/api/admin/llm', body ? { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
+
+// Admins: which provider answers every chat, and its API key. Keys are write-only: only their last 4 characters come back.
+function ChatModel() {
+  const [llm, setLlm] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState({});
+  useEffect(() => { llmApi().then(setLlm, () => setError('locked')); }, []);
+  const save = async (body) => {
+    setBusy(true); setError(null);
+    try { setLlm(await llmApi(body)); setDrafts({}); } catch { setError('Couldn’t save that. A key is 8–500 characters, no spaces.'); }
+    setBusy(false);
+  };
+  const active = llm?.providers.find((p) => p.id === llm.provider);
+  return (
+    <section className="mt-5 grid gap-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
+      <div>
+        <h2 className="text-sm font-semibold">Chat model</h2>
+        <p className="mt-0.5 text-xs text-muted">Admins only. Answers every chat on the site. Keys are saved on the server and never shown again.</p>
+      </div>
+      {error === 'locked'
+        ? <p className="text-sm text-muted">Couldn’t load it. Admin sits behind Cloudflare Access: <a href="/api/admin/unlock?to=settings" className="font-semibold underline underline-offset-2">sign in to Access</a>, then you’re sent back here.</p>
+        : error && <p role="alert" className="rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{error}</p>}
+      {llm && <>
+        <div role="group" aria-label="Chat provider" className="grid gap-2 sm:grid-cols-2">
+          {llm.providers.map((p) => (
+            <button key={p.id} aria-pressed={llm.provider === p.id} disabled={busy} onClick={() => llm.provider !== p.id && save({ provider: p.id })} className={card(llm.provider === p.id)}>
+              <span>
+                <span className="block text-sm font-medium">{p.name}</span>
+                <span className="block font-mono text-xs text-muted">{p.model}</span>
+              </span>
+              <span className={`text-xs ${p.key ? 'text-muted' : 'text-seal'}`}>{p.key ? `Key ${p.key}${p.fromEnv ? ' (from server env)' : ''}` : 'No key'}</span>
+              {llm.provider === p.id && tick}
+            </button>
+          ))}
+        </div>
+        {!active?.key && <p role="alert" className="rounded-xl bg-seal/10 px-3 py-2 text-xs text-seal">{active?.name} has no key, so chat is off for everyone until you add one.</p>}
+        {llm.providers.map((p) => (
+          <form key={p.id} onSubmit={(e) => { e.preventDefault(); save({ keys: { [p.id]: drafts[p.id].trim() } }); }} className="flex flex-wrap items-center gap-2">
+            <input type="password" autoComplete="off" spellCheck={false} value={drafts[p.id] ?? ''} onChange={(e) => setDrafts((d) => ({ ...d, [p.id]: e.target.value }))}
+              placeholder={`${p.key ? 'Replace' : 'Add'} ${p.name} API key`} aria-label={`${p.name} API key`}
+              className="h-10 min-w-0 flex-1 basis-56 rounded-full border border-fg/10 bg-fg/[0.04] px-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-fg/25" />
+            <button type="submit" disabled={busy || !drafts[p.id]?.trim()} className="h-10 rounded-full bg-fg px-4 text-sm font-semibold text-on-fg transition hover:bg-fg/90 disabled:opacity-40">Save</button>
+            {p.key && !p.fromEnv && (
+              <button type="button" disabled={busy} onClick={() => confirm(`Remove the ${p.name} key?`) && save({ keys: { [p.id]: null } })}
+                className="h-10 rounded-full border border-fg/10 px-4 text-sm font-semibold text-seal transition hover:bg-seal/10 disabled:opacity-60">Remove</button>
+            )}
+          </form>
+        ))}
+      </>}
+    </section>
+  );
+}
+
 export default function Settings({ theme, setTheme, account }) {
   const sw = SWATCH[theme.palette];
   return (
@@ -135,6 +195,7 @@ export default function Settings({ theme, setTheme, account }) {
         </div>
       </section>
       {account?.user?.companion && <Companion account={account} />}
+      {account?.user?.isAdmin && <ChatModel />}
     </div>
   );
 }
