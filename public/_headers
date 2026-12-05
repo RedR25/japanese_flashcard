@@ -23,3 +23,7 @@
   Content-Type: text/plain; charset=utf-8
 /llms-full.txt
   Content-Type: text/plain; charset=utf-8
+
+# Images the app loads at runtime: not for image search.
+/companion/*
+  X-Robots-Tag: noindex, nofollow

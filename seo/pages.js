@@ -41,7 +41,7 @@ const kana = ({ slug, title, native, lede, why, small, ya, faq }) => {
   const [b, v, c] = [kanaCount(basic), kanaCount(voiced), kanaCount(combos)];
   const lower = title.toLowerCase();
   return {
-    slug, lang: 'ja', name: `${title} chart`, nav: title,
+    slug, access: 'free', lang: 'ja', name: `${title} chart`, nav: title,
     title: `${title} Chart with Romaji (${cards.length} Kana) | Tomoling`,
     description: `All ${cards.length} ${lower} with romaji: the ${b} basic kana (gojūon), ${v} with dakuten and handakuten, and ${c} yōon combinations, plus tips and an FAQ.`,
     h1: `${title} chart`,
@@ -49,7 +49,7 @@ const kana = ({ slug, title, native, lede, why, small, ya, faq }) => {
       `${title} (${native}) ${lede}`,
       `This chart has the ${b} basic ${lower} of the gojūon table and the ${v} voiced forms written with dakuten (゛) and handakuten (゜), ${cards.length} in all, plus the ${c} combinations (yōon) built from them. ${why}`,
     ],
-    cta: [[`Study ${lower} in Tomoling`, `/#/d/${slug}`], ['Play Asteroid Shooter', `/#/play/${slug}`]],
+    cta: [[`Study ${lower} free in Tomoling`, `/#/d/${slug}`], ['Play Asteroid Shooter (members)', `/#/play/${slug}`]],
     sections: [
       { id: 'basic', h2: `Basic ${lower} (gojūon)`, table: { caption: `The ${b} basic ${lower} with romaji, by row and vowel`, cols: kanaCols, rows: basic } },
       {
@@ -111,7 +111,7 @@ export const PAGES = [
     ],
   }),
   {
-    slug: 'chinese-radicals', lang: 'zh-Hans', name: `${RADICALS.length} common Chinese radicals`, nav: 'Radicals',
+    slug: 'chinese-radicals', access: 'free', lang: 'zh-Hans', name: `${RADICALS.length} common Chinese radicals`, nav: 'Radicals',
     title: `${RADICALS.length} Chinese Radicals with Pinyin & Hán Việt | Tomoling`,
     description: `${RADICALS.length} common Chinese radicals (bộ thủ) with their meaning, pinyin, Hán Việt name, Vietnamese and example characters, plus tips for learning them.`,
     h1: `${RADICALS.length} common Chinese radicals`,
@@ -119,7 +119,7 @@ export const PAGES = [
       'Radicals (部首, bùshǒu; bộ thủ in Vietnamese) are the building blocks of Chinese characters. Most characters contain one that hints at their meaning: 河 (river) and 海 (sea) both carry 氵, the water radical.',
       `This table lists ${RADICALS.length} common radicals with their meaning, pinyin, Hán Việt name, Vietnamese and example characters. Learn a few at a time and look for them in characters you already know, or in the [HSK 1 vocabulary](/learn/hsk-1-vocabulary/); spotting them makes new characters easier to remember.`,
     ],
-    cta: [['Study the radicals in Tomoling', '/#/d/radicals'], ['Play Asteroid Shooter', '/#/play/radicals']],
+    cta: [['Study the radicals free in Tomoling', '/#/d/radicals'], ['Play Asteroid Shooter (members)', '/#/play/radicals']],
     sections: [{
       id: 'radicals', h2: `The ${RADICALS.length} radicals`,
       table: {
@@ -144,7 +144,7 @@ export const PAGES = [
     cols: [{ label: 'Word', lang: 'ja' }, { label: 'Reading', lang: 'ja' }, { label: 'English' }, { label: 'Vietnamese', lang: 'vi' }],
     word: (w) => [w.ja, w.kana, w.en, w.vi],
     copy: (n, ch) => ({
-      lang: 'ja', name: 'JLPT N5 vocabulary', nav: 'JLPT N5',
+      access: 'members', lang: 'ja', name: 'JLPT N5 vocabulary', nav: 'JLPT N5',
       title: `JLPT N5 Vocabulary List: ${n} Words by Topic | Tomoling`,
       description: `All ${n} JLPT N5 words in ${ch} topic chapters, with kana readings, English meanings and Vietnamese translations, plus an FAQ on studying them.`,
       h1: 'JLPT N5 vocabulary list',
@@ -152,7 +152,7 @@ export const PAGES = [
         `JLPT N5 is the first level of the Japanese-Language Proficiency Test. This list has ${n} words in ${ch} topic chapters, from greetings and numbers to food, travel and daily routine, each with its kana reading, English meaning and Vietnamese translation.`,
         'Learn [hiragana](/learn/hiragana/) and [katakana](/learn/katakana/) first, then take one chapter at a time: read the word, say the reading, check the meaning. In Tomoling each chapter is a flashcard deck you can study in any direction (日本語 → English, English → 日本語…), and you can practise the words in Asteroid Shooter and Word Range.',
       ],
-      cta: [['Study JLPT N5 words in Tomoling', '/#/v/ja'], ['Play Word Range', '/#/range']],
+      cta: [['Study JLPT N5 words in Tomoling (members)', '/#/v/ja'], ['Play Word Range (members)', '/#/range']],
       faq: [
         ['What is JLPT N5?', 'The Japanese-Language Proficiency Test (JLPT) has five levels, from N5, the easiest, to N1, the hardest. N5 checks that you can read and understand basic Japanese written in hiragana, katakana and simple kanji.'],
         ['How many words do you need for JLPT N5?', `The JLPT has not published an official vocabulary list since its 2010 revision, so learners use unofficial lists. This one has ${n} words, based on Jonathan Waller’s widely used N5 list.`],
@@ -170,7 +170,7 @@ export const PAGES = [
     cols: [{ label: 'Hanzi', lang: 'zh-Hans' }, { label: 'Pinyin' }, { label: 'English' }, { label: 'Vietnamese', lang: 'vi' }],
     word: (w) => [w.zh, w.pinyin, w.en, w.vi],
     copy: (n, ch) => ({
-      lang: 'zh-Hans', name: 'HSK 1 vocabulary', nav: 'HSK 1',
+      access: 'members', lang: 'zh-Hans', name: 'HSK 1 vocabulary', nav: 'HSK 1',
       title: `HSK 1 Vocabulary List: ${n} Words with Pinyin | Tomoling`,
       description: `All ${n} HSK 1 words of the HSK 3.0 syllabus in ${ch} topic chapters, with pinyin, English meanings and Vietnamese translations, plus an FAQ on studying them.`,
       h1: 'HSK 1 vocabulary list',
@@ -178,7 +178,7 @@ export const PAGES = [
         `HSK 1 is the first level of the HSK (汉语水平考试), the standard test of Mandarin Chinese. This list has the ${n} HSK 1 words of the HSK 3.0 syllabus (November 2025 revision) in ${ch} topic chapters, each with pinyin, English meaning and Vietnamese translation.`,
         'Learn pinyin and the four tones first, then take one chapter at a time. In Tomoling each chapter is a flashcard deck you can study in any direction (中文 → English, English → 中文…), and you can practise the words in Asteroid Shooter and Word Range.',
       ],
-      cta: [['Study HSK 1 words in Tomoling', '/#/v/zh'], ['Play Word Range', '/#/range']],
+      cta: [['Study HSK 1 words in Tomoling (members)', '/#/v/zh'], ['Play Word Range (members)', '/#/range']],
       faq: [
         ['What is HSK 1?', 'The HSK (汉语水平考试, Hànyǔ Shuǐpíng Kǎoshì) is the standard Chinese proficiency test for non-native speakers. HSK 1 is its first level and covers basic words and phrases for everyday situations.'],
         ['How many words are in HSK 1?', `This list follows the HSK 3.0 syllabus (November 2025 revision), which has ${n} words at HSK 1.`],
@@ -202,13 +202,21 @@ export const INDEX = {
 
 // What the app is and how it works, for llms.txt and llms-full.txt.
 export const ABOUT = {
-  summary: `Tomoling (${SITE}) is an invite-only web app for learning to read Japanese and Chinese: flashcard decks for hiragana, katakana, a kana mix and ${RADICALS.length} common Chinese radicals, JLPT N5 and HSK 1 vocabulary by chapter, and two games, Asteroid Shooter and Word Range.`,
+  summary: `Tomoling (${SITE}) is a web app for learning to read Japanese and Chinese: flashcard decks for hiragana, katakana, a kana mix and ${RADICALS.length} common Chinese radicals, JLPT N5 and HSK 1 vocabulary by chapter, and two games, Asteroid Shooter and Word Range. The kana and radical decks are free without an account; vocabulary, the games and synced progress need a free Google account approved by an admin.`,
   how: [
     'Study mode: a card shows a character or word. Press Space to flip it, then 1 (again) or 2 (got it). A missed card comes back a few cards later in the same session; a card you get is marked learned.',
     'Browse: every card in a deck at a glance; tap one to mark it learned.',
     'Radicals can be answered by their Hán Việt name or by pinyin. Vocabulary chapters can be studied in any pair of sides: Chinese characters, pinyin, Japanese, kana, English or Vietnamese.',
     'Asteroid Shooter: characters or words fall as asteroids; type the reading, or the character itself, to blast each one before it lands.',
     'Word Range: a 3D aim-training game with words. In one-minute rounds, shoot the disc with the matching word before it shrinks away.',
-    'Accounts: sign in with Google and progress syncs across devices. Access is invite-only: new accounts are approved by an admin.',
+    'Accounts: the hiragana, katakana, kana mix and radical decks can be studied without an account. Sign in with Google and request access for the vocabulary decks, both games and progress synced across devices; an admin approves new accounts. There are no paid plans.',
+  ],
+  // Short, quotable facts for LLMs; every number comes from the data.
+  facts: [
+    ...['hiragana', 'katakana', 'kana-mixed'].map((id) => { const d = DECKS.find((x) => x.id === id); return `${d.title}: ${d.cards.length} cards.`; }),
+    `Radicals: ${RADICALS.length} common Chinese radicals.`,
+    ...['jlpt-n5-vocabulary', 'hsk-1-vocabulary'].map((slug) => { const p = PAGES.find((x) => x.slug === slug); return `${p.nav}: ${p.total} words in ${p.sections.length} chapters.`; }),
+    `Word lists: ${PAGES.filter((p) => p.source).map(({ source: s }) => `${s.name}${s.license ? ` (${s.license[0]})` : ''}`).join('; ')}.`,
+    `Access: ${PAGES.filter((p) => p.access === 'free').map((p) => p.nav).join(', ')} can be studied free without an account; vocabulary, the games and synced progress need a free Google account approved by an admin. No paid plans.`,
   ],
 };

@@ -114,8 +114,13 @@ const crumbs = (p) => {
   return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map(([name, path], i) => (i < trail.length - 1
     ? `<li><a href="${path}">${esc(name)}</a></li>` : `<li aria-current="page">${esc(name)}</li>`)).join('')}</ol></nav>`;
 };
+const FINE = {
+  free: 'Free to study in Tomoling without an account. Sign in with Google and request access to unlock the vocabulary decks, the games and synced progress.',
+  members: 'This list is free to read here. Studying it in Tomoling, and the games, need a free Google account approved by an admin.',
+  index: 'The kana and radical decks are free to study without an account; the vocabulary decks and games need a free account approved by an admin.',
+};
 const cta = (links, fine) => `<p class="cta">${links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join('')}</p>${fine
-  ? '\n<p class="fine">Tomoling is invite-only: sign in with Google, or request access and an admin lets you in.</p>' : ''}`;
+  ? `\n<p class="fine">${esc(fine)}</p>` : ''}`;
 const cards = () => `<ul class="cards">${PAGES.map((p) => `<li><a href="${p.path}"><strong>${esc(p.name)}</strong><span>${esc(p.description)}</span></a></li>`).join('')}</ul>`;
 
 // A cell's text takes its column's lang; a [text, reading] cell is a chart cell (kana over romaji).
@@ -140,7 +145,7 @@ const pageHtml = (p) => layout({
     breadcrumbs(p),
     {
       '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, headline: p.h1, description: p.description, url: SITE + p.path,
-      image: `${SITE}/og.png`, inLanguage: p.inLanguage, teaches: p.teaches, educationalLevel: 'Beginner', learningResourceType: p.type,
+      image: `${SITE}/og.png`, isAccessibleForFree: true, inLanguage: p.inLanguage, teaches: p.teaches, educationalLevel: 'Beginner', learningResourceType: p.type,
       audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, isPartOf: WEBSITE,
       ...(p.source && { isBasedOn: { '@type': 'CreativeWork', name: p.source.name, url: p.source.url, license: p.source.license?.[1] } }), // the source's licence, not a licence for this page
     },
@@ -150,7 +155,7 @@ const pageHtml = (p) => layout({
     crumbs(p),
     `<h1>${esc(p.h1)}</h1>`,
     ...p.intro.map((t, i) => `<p${i ? '' : ' class="lead"'}>${prose(t, p.lang)}</p>`),
-    cta(p.cta, true),
+    cta(p.cta, FINE[p.access]),
     p.toc && `<nav class="toc" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol>${p.sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>`,
     ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${esc(s.h2)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
     `<section id="faq">\n<h2>Frequently asked questions</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
@@ -165,7 +170,7 @@ const indexHtml = () => layout({
     '@type': 'CollectionPage', '@id': `${SITE}${INDEX.path}#page`, name: INDEX.h1, description: INDEX.description, url: SITE + INDEX.path, inLanguage: 'en',
     isPartOf: WEBSITE, hasPart: PAGES.map((p) => ({ '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, url: SITE + p.path })),
   }],
-  body: [crumbs(INDEX), `<h1>${esc(INDEX.h1)}</h1>`, `<p class="lead">${esc(INDEX.intro)}</p>`, cards(), cta([['Open Tomoling', '/']], true)],
+  body: [crumbs(INDEX), `<h1>${esc(INDEX.h1)}</h1>`, `<p class="lead">${esc(INDEX.intro)}</p>`, cards(), cta([['Open Tomoling', '/']], FINE.index)],
 });
 
 const notFoundHtml = () => layout({
@@ -196,7 +201,7 @@ const pageMd = (p) => [
   ...(p.source ? [md(credit(p.source)), ''] : []),
 ].join('\n');
 
-const about = () => [`> ${ABOUT.summary}`, '', 'How the app works:', '', ...ABOUT.how.map((t) => `- ${t}`), '',
+const about = () => [`> ${ABOUT.summary}`, '', 'How the app works:', '', ...ABOUT.how.map((t) => `- ${t}`), '', 'Key facts:', '', ...ABOUT.facts.map((t) => `- ${t}`), '',
   `The app runs in the browser with JavaScript, behind hash routes such as ${SITE}/#/d/hiragana. The learn pages are static HTML generated from the app’s own decks and word lists, each with a Markdown version.`, ''];
 
 const llms = () => [
@@ -206,7 +211,7 @@ const llms = () => [
   '## Optional', '',
   `- [Everything in one file](${SITE}/llms-full.txt): every learn page above in full, as Markdown`,
   `- [Learn index](${SITE}${INDEX.path}): links to every learn page`,
-  `- [Home](${SITE}/): the app’s landing page (sign-in required beyond it)`, '',
+  `- [Home](${SITE}/): the app’s landing page; the kana and radical decks can be studied there without an account`, '',
 ].join('\n');
 
 const llmsFull = () => [['# Tomoling: every learn page in full', '', ...about()].join('\n'), ...PAGES.map(pageMd)].join('\n---\n\n');
