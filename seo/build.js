@@ -191,7 +191,7 @@ const pageHtml = (p) => layout({
     ...p.intro.map((t, i) => `<p${i ? '' : ' class="lead"'}>${prose(t, p.lang)}</p>`),
     cta(p.cta, FINE[p.access]),
     p.toc && `<nav class="toc" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol>${p.sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>`,
-    ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${esc(s.h2)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
+    ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${prose(s.h2, p.lang)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
     guides(childrenOf(p)),
     `<section id="faq">\n<h2>Frequently asked questions</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
     related(relatedOf(p)),

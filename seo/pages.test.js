@@ -85,8 +85,12 @@ test('every radical has a page with its own slug, and a word section only when H
   assert.equal(new Set(slugs).size, slugs.length, 'duplicate slug');
   for (const p of RADICAL_PAGES) {
     const words = p.sections.find((s) => s.id === 'hsk-1-words');
-    if (p.words.length) assert.equal(words?.table.rows.length, Math.min(12, p.words.length), p.path);
-    else {
+    if (p.words.length) {
+      assert.equal(words?.table.rows.length, Math.min(12, p.words.length), p.path);
+      // Words are matched on whole characters, so the list is never every HSK 1 word with the radical, and never says so.
+      const claims = [p.description, p.intro[1], words.h2, words.table.caption, words.note].join('\n');
+      assert.doesNotMatch(claims, /\b(All|Both|The only|the one)\b|the \d+ (HSK 1 )?words?/, p.path);
+    } else {
       assert.equal(words, undefined, p.path);
       // With no word section, no copy may mention HSK 1 words (the link to the HSK 1 list under Related pages aside).
       const copy = [p.description, p.teaches, ...p.intro, ...p.faq.flat(), ...p.sections.map((s) => s.note ?? '')].join('\n');

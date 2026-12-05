@@ -98,7 +98,7 @@ const NOTES = {
   大: 'With a dot added, 大 becomes 太 (tài, too) or 犬 (quǎn, dog): the dot of 太 sits at the bottom, and that of 犬 at the top right.',
   土: 'Do not confuse 土 with 士 (shì, scholar): in 土 the bottom stroke is the longer one.',
   宀: 'In Chinese, 宀 is called 宝盖头 (bǎo gài tóu).',
-  广: 'On its own, 广 is also the simplified form of 廣 (guǎng, wide).',
+  广: 'As the shelter radical, 广 is traditionally read yǎn (hence Hán Việt Nghiễm); on its own it is the simplified form of 廣 (guǎng, wide; Hán Việt Quảng).',
   彳: 'In Chinese, 彳 is called 双人旁 (shuāng rén páng), “double person side”.',
   心: 'In Chinese, 忄 is called 竖心旁 (shù xīn páng), “upright heart side”; at the bottom of 想 and 忘 the radical keeps its full form, 心.',
   手: 'In Chinese, 扌 is called 提手旁 (tí shǒu páng); at the bottom of 拿 the radical keeps its full form, 手.',
@@ -108,7 +108,7 @@ const NOTES = {
   水: '氵 is called “three dots of water” (三点水, sān diǎn shuǐ).',
   火: 'In Chinese, 灬 is called 四点底 (sì diǎn dǐ), “four dots at the bottom”.',
   犬: 'In Chinese, 犭 is called 反犬旁 (fǎn quǎn páng).',
-  玉: 'As 王 it looks the same as the character 王 (wáng, king).',
+  玉: 'On the left it is called 王字旁 (wáng zì páng) or 斜玉旁 (xié yù páng): it looks like 王 (wáng, king), but its last stroke rises.',
   目: 'Do not confuse 目 with 日 (rì, sun): 目 is taller, with two short strokes inside instead of one.',
   疒: 'In Chinese, 疒 is called 病字旁 (bìng zì páng).',
   禾: '禾 looks like 木 (mù, tree) with a short extra slanting stroke on top.',
@@ -155,17 +155,20 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
   const both = alt ? `${g} or ${alt}` : g;
   const lede = `${g} is the Chinese radical for ${sense}, read ${pinyin}; its Hán Việt name is ${hv} (Vietnamese: ${vi}).`;
   const n = words.length;
-  const shown = n > MAX_WORDS ? `${MAX_WORDS} of the ${n} words` : n === 1 ? 'the one word' : `the ${n} words`;
+  // Words are matched on whole characters (the radical, a stand-alone other form, the examples), so the copy never
+  // claims they are every HSK 1 word with the radical: 她 has 女 but isn't listed.
+  const self = ALONE.has(alt) ? [g, alt] : [g];
+  const counted = `${n > MAX_WORDS ? `${MAX_WORDS} of ${n}` : n} ${n === 1 ? 'word' : 'words'}`;
   return {
     path, parent: PARENT, glyph: g, words: words.map((x) => x.zh),
     access: 'free', lang: 'zh-Hans', inLanguage: ['en', 'zh-Hans', 'vi'], type: 'Reference page', updated: UPDATED,
     name: `${g} (${pinyin}), the ${meanings[0]} radical`,
     title: `${alt ? `${g}/${alt}` : g} Radical (${pinyin}): Meaning, Hán Việt & Examples | Tomoling`,
-    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters${n ? ` and ${n === 1 ? 'the one HSK 1 word' : `the ${n} HSK 1 words`} with it` : ' with pinyin and meaning'}.`,
+    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters${n ? ` and ${n} HSK 1 ${n === 1 ? 'word that uses' : 'words that use'} them` : ' with pinyin and meaning'}.`,
     h1: `${g} (${pinyin}): the ${meanings[0]} radical`,
     intro: [
       [lede, alt && formText(g, alt, FORMS[g]), NOTES[g]].filter(Boolean).join(' '),
-      `It is one of the [${RADICALS.length} common Chinese radicals](${PARENT}) in Tomoling’s free radicals deck. Below are its facts${n ? `, ${examples.length} characters that contain it, and ${shown} with it in the [HSK 1 vocabulary](${HSK1})` : ` and ${examples.length} characters that contain it`}.`,
+      `It is one of the [${RADICALS.length} common Chinese radicals](${PARENT}) in Tomoling’s free radicals deck. Below are its facts${n ? `, ${examples.length} characters that contain it, and ${counted} from the [HSK 1 vocabulary](${HSK1}) that ${n === 1 ? 'uses' : 'use'} ${or([...self, 'those characters'])}` : ` and ${examples.length} characters that contain it`}.`,
     ],
     cta: [['Study the radicals free in Tomoling', '/#/d/radicals']],
     sections: [
@@ -186,13 +189,13 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
         },
       },
       n && {
-        id: 'hsk-1-words', h2: `HSK 1 words with ${both}`,
+        id: 'hsk-1-words', h2: `HSK 1 words using ${or([...self, 'these characters'])}`,
         table: {
-          caption: `HSK 1 words with ${both}`,
+          caption: `HSK 1 words that use ${or([...self, 'one of the characters above'])}`,
           cols: [{ label: 'Word', lang: 'zh-Hans' }, { label: 'Pinyin' }, { label: 'English' }, { label: 'Vietnamese', lang: 'vi' }],
           rows: words.slice(0, MAX_WORDS).map((x) => [x.zh, x.pinyin, x.en, x.vi]),
         },
-        note: `${n > MAX_WORDS ? `The first ${MAX_WORDS} of the ${n} words` : n === 1 ? 'The only word' : n === 2 ? 'Both words' : `All ${n} words`} in the [HSK 1 vocabulary](${HSK1}) with ${or([g, ...(ALONE.has(alt) ? [alt] : []), 'one of the characters above'])}${n > 1 ? ', in list order' : ''}.`,
+        note: `${n > MAX_WORDS ? `The first ${MAX_WORDS} of ${n} words` : 'Words'} in the [HSK 1 vocabulary](${HSK1}) that contain ${or([self.length > 1 ? self.join(', ') : `${g} itself`, 'one of the characters above'])}, in list order.`,
       },
     ].filter(Boolean),
     faq: [
