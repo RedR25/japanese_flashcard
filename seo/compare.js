@@ -103,9 +103,9 @@ export const COMPARE = [
     name: 'Hiragana and katakana look-alikes',
     h1: 'Hiragana and katakana look-alikes: how to tell them apart',
     title: 'Hiragana and Katakana That Look Alike | Tomoling',
-    description: 'Hiragana and katakana that look alike: り/リ, か/カ, き/キ, せ/セ and へ/ヘ. How to tell each pair apart, with real example words.',
+    description: 'Hiragana and katakana that look alike: how to tell り/リ, か/カ, き/キ and せ/セ apart, with real example words, plus へ/ヘ, も/モ and や/ヤ.',
     intro: [
-      'A few hiragana and their katakana partners look nearly the same because both come from the same kanji. In each pair below the katakana is the plainer form: カ lacks the small stroke at the top right of か, キ lacks the curve at the bottom of き, セ has one stroke fewer than せ, and the left stroke of リ is straight where that of り ends in a hook. へ and ヘ are practically identical; only context tells them apart.',
+      'A few hiragana and their katakana partners look nearly the same because both come from the same kanji. In the four pairs in the table, each with JLPT N5 example words, the katakana is the plainer form: カ lacks the small stroke at the top right of か, キ lacks the curve at the bottom of き, セ has one stroke fewer than せ, and the left stroke of リ is straight where that of り ends in a hook. へ and ヘ are practically identical, so only context tells them apart; the FAQ covers them, along with も/モ and や/ヤ.',
       `The [hiragana vs katakana](${HV}) page pairs all ${PAIRS.length} basic kana by sound. The pairs here share their kanji: か and カ both come from the kanji 加, き and キ from 幾, り and リ from 利, and せ and セ from 世.`,
     ],
     cues: [
