@@ -13,9 +13,16 @@
 /404.html
   X-Robots-Tag: noindex
 
-# A learn page's Markdown twin (seo/build.js) points search engines at the HTML page as the copy to index.
+# A learn page's Markdown twin (seo/build.js) points search engines at the HTML page as the copy to index. A placeholder
+# matches one path segment, so each depth of /learn/ needs its own rule.
+/learn/index.md
+  Link: <https://tomoling.com/learn/>; rel="canonical"
+  Content-Type: text/markdown; charset=utf-8
 /learn/:slug/index.md
   Link: <https://tomoling.com/learn/:slug/>; rel="canonical"
+  Content-Type: text/markdown; charset=utf-8
+/learn/:section/:slug/index.md
+  Link: <https://tomoling.com/learn/:section/:slug/>; rel="canonical"
   Content-Type: text/markdown; charset=utf-8
 
 # Cloudflare serves .txt/.md without a charset; these hold Japanese/Chinese, so say UTF-8 or clients may garble them.

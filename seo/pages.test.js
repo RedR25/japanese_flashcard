@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECKS } from '../src/decks.js';
 import { RADICALS } from '../src/data/radicals.js';
 import { ABOUT, INDEX, PAGES } from './pages.js';
+import { EXTRA } from './extra.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
+const LEARN = [...PAGES, ...EXTRA];
 
 test('kana charts hold every card of their deck once, in 5-vowel rows', () => {
   for (const slug of ['hiragana', 'katakana']) {
@@ -34,15 +36,39 @@ test('word lists and radicals carry every entry', () => {
   assert.equal(rows(page('jlpt-n5-vocabulary')).length, 668);
   assert.equal(rows(page('hsk-1-vocabulary')).length, 300);
   assert.equal(rows(page('chinese-radicals')).length, 50);
-  for (const p of PAGES) for (const s of p.sections) assert.ok(s.table.rows.every((r) => r.length === s.table.cols.length), `${p.slug} ${s.id}`);
+  for (const p of LEARN) for (const s of p.sections) assert.ok(s.table.rows.every((r) => r.length === s.table.cols.length), `${p.path} ${s.id}`);
 });
 
 test('titles fit 60 characters, descriptions 160, and every page has an FAQ', () => {
-  for (const p of [...PAGES, INDEX]) {
+  for (const p of [...LEARN, INDEX]) {
     assert.ok(p.title.length <= 60, p.title);
     assert.ok(p.description.length <= 160, p.description);
   }
-  for (const p of PAGES) assert.ok(p.faq.length >= 3 && p.faq.length <= 4, p.slug);
+  for (const p of LEARN) assert.ok(p.faq.length >= 3 && p.faq.length <= 4, p.path);
+});
+
+test('every page has its own path, and every parent and related path is a page', () => {
+  const paths = [INDEX, ...LEARN].map((p) => p.path);
+  assert.equal(new Set(paths).size, paths.length, 'duplicate path');
+  // At most two levels under /learn/: public/_headers has a Markdown twin rule for each depth.
+  for (const path of paths) assert.match(path, /^\/learn\/([a-z0-9-]+\/){0,2}$/);
+  for (const p of [INDEX, ...LEARN]) {
+    for (const to of [p.parent, ...(p.related ?? [])].filter(Boolean)) assert.ok(paths.includes(to), `${p.path} → ${to}`);
+  }
+});
+
+test('every page has a real hand-set updated date', () => {
+  for (const p of [INDEX, ...LEARN]) {
+    const t = Date.parse(`${p.updated}T00:00:00Z`);
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(p.updated) && Number.isFinite(t) && new Date(t).toISOString().startsWith(p.updated), `${p.path}: ${p.updated}`);
+  }
+});
+
+test('every extra page says whether its deck is free and sits under a parent', () => {
+  for (const p of EXTRA) {
+    assert.ok(['free', 'members'].includes(p.access), `${p.path} access`);
+    assert.ok(p.parent, `${p.path} parent`);
+  }
 });
 
 test('the landing page footer links to every learn page', () => {
@@ -52,7 +78,9 @@ test('the landing page footer links to every learn page', () => {
 });
 
 test('no invite-only copy or app-only features leak into the public SEO layer', () => {
-  for (const f of ['seo/pages.js', 'seo/build.js', 'index.html']) {
+  // Every seo module, so the topic modules extra.js gathers are covered too.
+  const seo = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => `seo/${f}`);
+  for (const f of [...seo, 'index.html']) {
     assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /invite-only|makoto|companion|avatar|18\+|nsfw|\bmature\b|\bchat\b/i, f);
   }
 });

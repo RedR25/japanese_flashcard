@@ -2,6 +2,8 @@
 // as Markdown from this one model, so the two never drift. The copy lives here; every count comes from the data.
 // A table cell is a string, [text, reading] (a kana chart cell) or null; a column's lang applies to its text. Prose may
 // link with [text](url): build.js turns that into <a> in HTML, keeps it in Markdown and drops it in JSON-LD.
+// `updated` is the date of a page's last content change, bumped by hand: it is the page's dateModified and sitemap
+// <lastmod>, so a rebuild alone never moves it. `related` lists paths of pages to point readers to next.
 import { DECKS } from '../src/decks.js';
 import { RADICALS, RADICAL_WORDS } from '../src/data/radicals.js';
 import n5 from '../src/data/range/n5.js';
@@ -34,7 +36,7 @@ const yoon = (rows, small) => rows.filter((r) => /^[kstnhmrgzbp]$/.test(r[0])).m
   return [label, ...YO.map((y, i) => [glyph + small[i], (/^(sh|ch|j)$/.test(stem) ? stem : `${stem}y`) + y[1]])];
 });
 
-const kana = ({ slug, title, native, lede, why, small, ya, faq }) => {
+const kana = ({ slug, title, native, lede, why, small, ya, faq, related, updated }) => {
   const cards = DECKS.find((d) => d.id === slug).cards;
   const { basic, voiced } = gojuon(cards);
   const combos = yoon([...basic, ...voiced], ya);
@@ -67,7 +69,7 @@ const kana = ({ slug, title, native, lede, why, small, ya, faq }) => {
       ...faq,
     ],
     teaches: `Reading ${lower}, the Japanese ${slug === 'hiragana' ? 'phonetic script for native words and grammar' : 'phonetic script for loanwords and names'}`,
-    type: 'Reference chart', inLanguage: ['en', 'ja'],
+    type: 'Reference chart', inLanguage: ['en', 'ja'], related, updated,
   };
 };
 
@@ -97,6 +99,8 @@ export const PAGES = [
       ['What do dakuten and handakuten do?', 'Dakuten (゛, two small strokes) voice a consonant: か ka becomes が ga, さ sa becomes ざ za, た ta becomes だ da and は ha becomes ば ba. Handakuten (゜, a small circle) turns the h row into p: は ha becomes ぱ pa.'],
       ['How do I learn hiragana?', `Learn one row of the chart at a time, say each sound out loud and test yourself straight away. ${study}`],
     ],
+    related: ['/learn/katakana/', '/learn/jlpt-n5-vocabulary/'],
+    updated: '2026-12-06',
   }),
   kana({
     slug: 'katakana', title: 'Katakana', native: 'カタカナ',
@@ -109,6 +113,8 @@ export const PAGES = [
       ['Should I learn hiragana or katakana first?', 'Hiragana first: it appears in every Japanese sentence, in grammar endings and particles. Katakana comes right after and goes quickly, because it writes the same sounds.'],
       ['What does the long dash ー mean in katakana?', 'It lengthens the vowel before it: コーヒー is kōhī, with a long o and a long i. Hiragana usually writes a long vowel with an extra vowel instead, as in おかあさん (okāsan).'],
     ],
+    related: ['/learn/hiragana/', '/learn/jlpt-n5-vocabulary/'],
+    updated: '2026-12-06',
   }),
   {
     slug: 'chinese-radicals', access: 'free', lang: 'zh-Hans', name: `${RADICALS.length} common Chinese radicals`, nav: 'Radicals',
@@ -138,6 +144,8 @@ export const PAGES = [
     ],
     teaches: 'Common Chinese radicals (bùshǒu / bộ thủ): their meanings, pinyin and Hán Việt names',
     type: 'Reference chart', inLanguage: ['en', 'zh-Hans', 'vi'],
+    related: ['/learn/hsk-1-vocabulary/'],
+    updated: '2026-12-06',
   },
   vocab({
     slug: 'jlpt-n5-vocabulary', level: 'JLPT N5', chapters: n5,
@@ -163,6 +171,8 @@ export const PAGES = [
       source: { name: 'Jonathan Waller’s JLPT N5 vocabulary list', url: 'http://www.tanos.co.uk/jlpt/', license: ['CC BY', 'https://creativecommons.org/licenses/by/'],
         changes: 'grouped into topic chapters; Vietnamese translations added' },
       teaches: 'Japanese vocabulary for the JLPT N5 exam', inLanguage: ['en', 'ja', 'vi'],
+      related: ['/learn/hiragana/', '/learn/katakana/', '/learn/hsk-1-vocabulary/'],
+      updated: '2026-12-06',
     }),
   }),
   vocab({
@@ -187,13 +197,15 @@ export const PAGES = [
       ],
       source: { name: 'level 1 of the HSK 3.0 syllabus (November 2025 revision)', changes: 'grouped into topic chapters' },
       teaches: 'Mandarin Chinese vocabulary for the HSK 1 exam', inLanguage: ['en', 'zh-Hans', 'vi'],
+      related: ['/learn/chinese-radicals/', '/learn/jlpt-n5-vocabulary/'],
+      updated: '2026-12-06',
     }),
   }),
 ].map((p) => ({ ...p, path: `/learn/${p.slug}/` }));
 
-// /learn/: links to every page above.
+// /learn/: links to every page above, and to seo/extra.js's pages under their parents.
 export const INDEX = {
-  path: '/learn/', name: 'Learn',
+  path: '/learn/', name: 'Learn', updated: '2026-12-06',
   title: 'Learn Japanese & Chinese: Charts and Word Lists | Tomoling',
   description: `Hiragana and katakana charts with romaji, ${RADICALS.length} common Chinese radicals, and the full JLPT N5 and HSK 1 word lists, built from Tomoling’s flashcard decks.`,
   h1: 'Learn Japanese and Chinese',

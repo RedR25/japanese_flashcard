@@ -2,8 +2,9 @@
 // written dist:
 // - the landing page is rendered with React into dist/index.html's #root, as a logged-out visitor sees it (main.jsx's
 //   createRoot replaces it; index.html hides it before first paint for deep links and probable members);
-// - each /learn/ page (seo/pages.js) is written as HTML and as a Markdown twin (index.md) from the same model, plus
-//   /learn/, 404.html, sitemap.xml, llms.txt and llms-full.txt (every learn page in one Markdown file).
+// - each /learn/ page (seo/pages.js, and seo/extra.js's pages nested under them) is written as HTML and as a Markdown
+//   twin (index.md) from the same model, plus /learn/ (with its own twin), 404.html, sitemap.xml, llms.txt and
+//   llms-full.txt (every learn page in one Markdown file).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createElement } from 'react';
@@ -11,6 +12,7 @@ import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { ABOUT, INDEX, PAGES, SITE } from './pages.js';
+import { EXTRA } from './extra.js';
 
 const ROOT = '<div id="root"></div>';
 
@@ -50,9 +52,23 @@ const prose = (text, lang) => {
 const credit = ({ name, url, license, changes }) => `Word list based on ${url ? `[${name}](${url})` : name}${license ? `, licensed [${license[0]}](${license[1]})` : ''}. Changes: ${changes}.`;
 const json = (data) => JSON.stringify(data).replace(/</g, '\\u003c'); // so no string can close its <script>
 
-const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Tomoling', url: `${SITE}/` };
+// The same Organization node as index.html's, so every page names one publisher.
+const ORG = { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Tomoling', url: `${SITE}/`, logo: `${SITE}/logo.png` };
+const PUBLISHER = { '@id': ORG['@id'] };
+const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Tomoling', url: `${SITE}/`, publisher: PUBLISHER };
 const OG_ALT = 'Tomoling: flashcards for hiragana, katakana, Chinese radicals, JLPT N5 and HSK 1';
-const trailOf = (p) => [['Tomoling', '/'], ['Learn', INDEX.path], ...(p === INDEX ? [] : [[p.name, p.path]])];
+
+const ALL = [INDEX, ...PAGES, ...EXTRA];
+const BY_PATH = new Map(ALL.map((p) => [p.path, p]));
+// A parent or related path that names no page fails the build rather than shipping a dead link.
+const at = (path, from) => {
+  if (!BY_PATH.has(path)) throw new Error(`seo: ${from} points at ${path}, which is not a learn page`);
+  return BY_PATH.get(path);
+};
+const childrenOf = (p) => EXTRA.filter((e) => e.parent === p.path);
+const relatedOf = (p) => (p.related ?? []).map((path) => at(path, p.path));
+// Tomoling › Learn › …parents › the page; a page with no parent sits under Learn.
+const trailOf = (p) => [...(p === INDEX ? [['Tomoling', '/']] : trailOf(p.parent ? at(p.parent, p.path) : INDEX)), [p.name, p.path]];
 const breadcrumbs = (p) => ({
   '@type': 'BreadcrumbList',
   itemListElement: trailOf(p).map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })),
@@ -63,7 +79,7 @@ function layout({ path, title, description, ld, body }) {
   const meta = url ? [
     `<meta name="robots" content="index,follow,max-image-preview:large">`,
     `<link rel="canonical" href="${url}">`,
-    ...(path === INDEX.path ? [] : [`<link rel="alternate" type="text/markdown" href="${url}index.md">`]),
+    `<link rel="alternate" type="text/markdown" href="${url}index.md">`,
     `<meta property="og:type" content="article">`,
     `<meta property="og:site_name" content="Tomoling">`,
     `<meta property="og:title" content="${esc(title)}">`,
@@ -125,6 +141,14 @@ const FINE = {
 const cta = (links, fine) => `<p class="cta">${links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join('')}</p>${fine
   ? `\n<p class="fine">${esc(fine)}</p>` : ''}`;
 const cards = () => `<ul class="cards">${PAGES.map((p) => `<li><a href="${p.path}"><strong>${esc(p.name)}</strong><span>${esc(p.description)}</span></a></li>`).join('')}</ul>`;
+// Child and related page lists; each entry's CJK takes that page's language.
+const links = (ps) => `<ul>${ps.map((p) => `<li><a href="${p.path}">${prose(p.name, p.lang)}</a>: ${prose(p.description, p.lang)}</li>`).join('')}</ul>`;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Spelled out by hand: toLocaleDateString would follow the build machine's locale and time zone.
+const updated = (date) => {
+  const [y, m, d] = date.split('-');
+  return `<p class="fine">Updated <time datetime="${date}">${+d} ${MONTHS[m - 1]} ${y}</time></p>`;
+};
 
 // A cell's text takes its column's lang; a [text, reading] cell is a chart cell (kana over romaji).
 const cell = (c, { lang }, head) => {
@@ -142,14 +166,18 @@ ${t.rows.map((r) => `<tr>${r.map((c, i) => cell(c, t.cols[i], i === 0)).join('')
 </tbody>
 </table></div>`;
 
+const guides = (kids) => kids.length > 0 && `<section id="guides">\n<h2>More on this topic</h2>\n${links(kids)}\n</section>`;
+const related = (ps) => ps.length > 0 && `<nav class="related" aria-labelledby="related"><h2 id="related">Related pages</h2>${links(ps)}</nav>`;
+
 const pageHtml = (p) => layout({
   ...p,
   ld: [
+    ORG,
     breadcrumbs(p),
     {
       '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, headline: p.h1, description: p.description, url: SITE + p.path,
       image: `${SITE}/og.png`, isAccessibleForFree: true, inLanguage: p.inLanguage, teaches: p.teaches, educationalLevel: 'Beginner', learningResourceType: p.type,
-      audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, isPartOf: WEBSITE,
+      audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, isPartOf: WEBSITE, publisher: PUBLISHER, dateModified: p.updated,
       ...(p.source && { isBasedOn: { '@type': 'CreativeWork', name: p.source.name, url: p.source.url, license: p.source.license?.[1] } }), // the source's licence, not a licence for this page
     },
     { '@type': 'FAQPage', '@id': `${SITE}${p.path}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) },
@@ -161,19 +189,30 @@ const pageHtml = (p) => layout({
     cta(p.cta, FINE[p.access]),
     p.toc && `<nav class="toc" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol>${p.sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>`,
     ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${esc(s.h2)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
+    guides(childrenOf(p)),
     `<section id="faq">\n<h2>Frequently asked questions</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
+    related(relatedOf(p)),
     p.source && `<p class="source">${prose(credit(p.source))}</p>`,
+    updated(p.updated),
     cta(p.cta),
   ],
 });
 
+// Pages with extra.js children, in page order: /learn/ lists each one's children under its name.
+const parents = () => ALL.filter((p) => childrenOf(p).length);
+
 const indexHtml = () => layout({
   ...INDEX,
-  ld: [breadcrumbs(INDEX), {
+  ld: [ORG, breadcrumbs(INDEX), {
     '@type': 'CollectionPage', '@id': `${SITE}${INDEX.path}#page`, name: INDEX.h1, description: INDEX.description, url: SITE + INDEX.path, inLanguage: 'en',
-    isPartOf: WEBSITE, hasPart: PAGES.map((p) => ({ '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, url: SITE + p.path })),
+    isPartOf: WEBSITE, publisher: PUBLISHER, dateModified: INDEX.updated,
+    hasPart: [...PAGES, ...EXTRA].map((p) => ({ '@type': 'LearningResource', '@id': `${SITE}${p.path}#resource`, name: p.name, url: SITE + p.path })),
   }],
-  body: [crumbs(INDEX), `<h1>${esc(INDEX.h1)}</h1>`, `<p class="lead">${esc(INDEX.intro)}</p>`, cards(), cta([['Open Tomoling', '/']], FINE.index)],
+  body: [
+    crumbs(INDEX), `<h1>${esc(INDEX.h1)}</h1>`, `<p class="lead">${esc(INDEX.intro)}</p>`, cards(),
+    ...parents().map((p) => `<h2>${prose(p.name, p.lang)}</h2>\n${links(childrenOf(p))}`),
+    updated(INDEX.updated), cta([['Open Tomoling', '/']], FINE.index),
+  ],
 });
 
 const notFoundHtml = () => layout({
@@ -193,36 +232,53 @@ const md = (text) => text.replace(LINK, (m, t, href) => `[${t}](${href.startsWit
 const mdCell = (c) => (c == null ? '' : [].concat(c).join(' ').replace(/\|/g, '\\|'));
 const mdTable = (t) => [`**${t.caption}**`, '', `| ${t.cols.map((c) => c.label).join(' | ')} |`, `|${' --- |'.repeat(t.cols.length)}`,
   ...t.rows.map((r) => `| ${r.map(mdCell).join(' | ')} |`)].join('\n');
+const mdLinks = (ps) => ps.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`);
+const mdList = (h2, ps) => (ps.length ? [`## ${h2}`, '', ...mdLinks(ps), ''] : []);
 const pageMd = (p) => [
   `# ${p.h1}`, '',
   `Web page: ${SITE}${p.path}`, '',
   ...p.intro.flatMap((t) => [md(t), '']),
   p.cta.map(([label, href]) => `[${label}](${SITE}${href})`).join(' · '), '',
+  FINE[p.access], '', // a twin read on its own still says what "(members)" means
   ...p.sections.flatMap((s) => [`## ${s.h2}`, '', mdTable(s.table), '', ...(s.note ? [md(s.note), ''] : [])]),
+  ...mdList('More on this topic', childrenOf(p)),
   '## Frequently asked questions', '',
   ...p.faq.flatMap(([q, a]) => [`### ${md(q)}`, '', md(a), '']),
+  ...mdList('Related pages', relatedOf(p)),
   ...(p.source ? [md(credit(p.source)), ''] : []),
+].join('\n');
+
+const indexMd = () => [
+  `# ${INDEX.h1}`, '',
+  `Web page: ${SITE}${INDEX.path}`, '',
+  INDEX.intro, '',
+  ...mdLinks(PAGES), '',
+  ...parents().flatMap((p) => mdList(p.name, childrenOf(p))),
+  FINE.index, '',
 ].join('\n');
 
 const about = () => [`> ${ABOUT.summary}`, '', 'How the app works:', '', ...ABOUT.how.map((t) => `- ${t}`), '', 'Key facts:', '', ...ABOUT.facts.map((t) => `- ${t}`), '',
   `The app runs in the browser with JavaScript, behind hash routes such as ${SITE}/#/d/hiragana. The learn pages are static HTML generated from the app’s own decks and word lists, each with a Markdown version.`, ''];
 
+const llmsLine = (p) => `- [${p.name}](${SITE}${p.path}index.md): ${p.description} Web page: ${SITE}${p.path}`;
 const llms = () => [
   '# Tomoling', '', ...about(),
   '## Learn pages', '',
-  ...PAGES.map((p) => `- [${p.name}](${SITE}${p.path}index.md): ${p.description} Web page: ${SITE}${p.path}`), '',
+  ...PAGES.map(llmsLine), '',
+  ...(EXTRA.length ? ['## More guides', '', ...EXTRA.map(llmsLine), ''] : []),
   '## Optional', '',
   `- [Everything in one file](${SITE}/llms-full.txt): every learn page above in full, as Markdown`,
-  `- [Learn index](${SITE}${INDEX.path}): links to every learn page`,
+  `- [Learn index](${SITE}${INDEX.path}index.md): links to every learn page`,
   `- [Home](${SITE}/): the app’s landing page; the kana and radical decks can be studied there without an account`, '',
 ].join('\n');
 
-const llmsFull = () => [['# Tomoling: every learn page in full', '', ...about()].join('\n'), ...PAGES.map(pageMd)].join('\n---\n\n');
+const llmsFull = () => [['# Tomoling: every learn page in full', '', ...about()].join('\n'), ...[...PAGES, ...EXTRA].map(pageMd)].join('\n---\n\n');
 
-// No <lastmod>: every build would re-stamp every URL, which teaches search engines to ignore it.
+// <lastmod> is each page's hand-bumped `updated`, so it only moves when the content does (a build-time stamp would
+// re-date every URL on every deploy, which teaches search engines to ignore it). The home page takes the newest.
 const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', INDEX.path, ...PAGES.map((p) => p.path)].map((path) => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}
+${[{ path: '/', updated: ALL.map((p) => p.updated).sort().at(-1) }, ...ALL].map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${p.updated}</lastmod></url>`).join('\n')}
 </urlset>
 `;
 
@@ -244,8 +300,9 @@ export default function seo() {
       const page = await landing(root);
       await Promise.all([
         write('index.html', html.replace(ROOT, () => `<div id="root">${page}</div>`)),
-        ...PAGES.flatMap((p) => [write(`${p.path}index.html`, pageHtml(p)), write(`${p.path}index.md`, pageMd(p))]),
+        ...[...PAGES, ...EXTRA].flatMap((p) => [write(`${p.path}index.html`, pageHtml(p)), write(`${p.path}index.md`, pageMd(p))]),
         write(`${INDEX.path}index.html`, indexHtml()),
+        write(`${INDEX.path}index.md`, indexMd()),
         write('404.html', notFoundHtml()),
         write('llms.txt', llms()),
         write('llms-full.txt', llmsFull()),
