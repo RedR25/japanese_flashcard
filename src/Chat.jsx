@@ -83,7 +83,7 @@ export default function Chat({ lesson }) {
               : <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-seal to-flame font-ja text-base font-bold text-white">友</span>}
             <div className={`min-w-0 flex-1 ${makoto ? 'pb-3' : ''}`}>
               <h2 className="text-sm font-semibold">{makoto ? 'Makoto' : 'Study helper'}</h2>
-              <p className="truncate text-xs text-muted">{makoto ? TIER_NAMES[tier] : 'Kana, radicals and readings'}</p>
+              <p className="truncate text-xs text-muted">{makoto ? TIER_NAMES[tier] : 'Japanese & Chinese study help'}</p>
             </div>
             {msgs.length > 0 && (
               <button onClick={() => { setMsgs([]); setError(null); }} className={`rounded-full px-3 py-1 text-xs text-muted transition hover:bg-fg/5 hover:text-ink ${makoto ? 'mb-3' : ''}`}>Clear</button>

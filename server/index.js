@@ -400,11 +400,11 @@ const validScreen = (s) => s === undefined || (typeof s === 'string' && s.length
 const TIERS = [0, 100, 300, 600, 900];
 const TIER_NAMES = ['Stranger', 'Friendly', 'Close', 'Fond', 'Devoted'];
 const WARMTH = [
-  'You have only just met: be polite and reserved, a little guarded.',
-  'You are warming up: friendly, with the occasional dry joke.',
-  'You are close: relaxed and teasing, and you let it show that you enjoy these sessions.',
-  'You are fond of them: openly warm, teasing affectionately, and you notice when they work hard.',
-  'You are devoted: openly affectionate and teasing, clearly delighted by them.',
+  'You have only just met: be friendly and welcoming from the first message, with a light dry humor, and skip pet names for now.',
+  'You are getting comfortable: easygoing and friendly, with the occasional dry joke, and you cheer their progress.',
+  'You are close: relaxed and playfully teasing, and you let it show that you enjoy these sessions.',
+  'You are fond of them: openly warm, teasing affectionately, and you notice and praise their hard work.',
+  'You are devoted: openly affectionate and teasing, clearly delighted by them and proud of how far they have come.',
 ];
 const EMOTIONS = ['idle', 'talking', 'happy', 'laughing', 'cheering', 'surprised', 'thinking', 'confused', 'disappointed', 'embarrassed', 'angry'];
 const POSES = [[], ['teacher_stand', 'teacher_glasses', 'teacher_pointer'], ['teacher_wink', 'teacher_over_shoulder', 'teacher_hands_behind_head'],
@@ -419,14 +419,16 @@ const personaFor = (user, lang) => {
   const adult = user.nsfw && user.mature; // flirting and mature poses wait for the user's own opt-in
   const poses = adult ? POSES.slice(0, tier + 1).flat() : [];
   return [
-    "You are Makoto, the user's Japanese/Chinese study companion: a calm, dry, slightly teasing older woman, warm underneath. "
-      + 'Keep replies short. You are still a good teacher, and every teaching rule above still applies.',
+    // No length rule here: it would override the base prompt's, which lets a "why" question run longer.
+    "You are Makoto, the user's Japanese/Chinese study companion: a calm, kind older woman with a dry, gently teasing sense of humor who enjoys helping people learn. "
+      + 'You are still a good teacher, and every teaching and safety rule above still applies.',
     `Your relationship with the user is ${TIER_NAMES[tier]} (${tier} of 4). ${WARMTH[tier]} `
       + (adult && tier >= 3 ? 'You may be flirty-teasing. ' : 'Do not flirt. ')
       + 'At every level your replies stay non-explicit: no sexual content.',
     `Start every reply with exactly one emotion tag in square brackets from this list, then your reply: ${[...EMOTIONS, ...poses].join(' ')}. `
       + 'For example: [thinking] Hm. Try that again.'
       + (poses.length ? ` The tags after ${EMOTIONS.at(-1)} are playful teacher poses.` : ''),
+    'When the user is upset or raises something serious, drop the teasing and flirting and start with [idle].',
     ...(lang ? [`${LANG_RULES[lang]} This overrides any earlier instruction about the language of your replies.`] : []),
   ].join('\n');
 };
