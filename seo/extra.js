@@ -4,9 +4,10 @@
 // - `updated`, `access`, `title`, `description`, `h1`, `name`, `lang`, `inLanguage`, `teaches`, `type`;
 // - `intro` (paragraphs), `cta` ([label, href] pairs), `faq` (3 or 4 [question, answer] pairs);
 // - `sections`: may be empty ([]) but must be there.
-// Optional: `related` paths, `source`, `toc`.
+// Optional: `related` paths, `source`, `toc`, and `ld` (JSON-LD nodes added to the page's @graph).
 // Topic modules import SITE, PAGES and helpers from pages.js and are spread in here. Only build.js and the tests import
 // this file, so pages.js never has to and there's no import cycle.
 import { COMPARE } from './compare.js';
+import { RADICAL_PAGES } from './radicals.js';
 
-export const EXTRA = [...COMPARE];
+export const EXTRA = [...COMPARE, ...RADICAL_PAGES];

@@ -6,6 +6,7 @@ import { RADICALS } from '../src/data/radicals.js';
 import { ABOUT, INDEX, ORG, PAGES } from './pages.js';
 import { EXTRA } from './extra.js';
 import { COMPARE } from './compare.js';
+import { FORMS, GLOSS, KANGXI, RADICAL_PAGES, wordsWith } from './radicals.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
@@ -64,6 +65,29 @@ test('look-alike pages use kana from the decks, and every one has an example wor
     if (p.noWords.length) assert.ok(note.includes('No word in the JLPT N5 list uses') && p.noWords.every((g) => note.includes(g)), note);
     for (const [, kana, , named] of examples) for (const g of named.split(', ')) assert.ok(kana.includes(g), `${p.path}: ${kana} has no ${g}`);
   }
+});
+
+test('radical reference data: Kangxi order, stroke counts, a gloss for every example and a form for every other form', () => {
+  assert.equal(Object.keys(KANGXI).length, 50);
+  const k = RADICALS.map((r) => KANGXI[r.glyph]);
+  // The deck is in Kangxi order, and Kangxi radicals are ordered by stroke count.
+  k.forEach(([n, s], i) => i && assert.ok(n > k[i - 1][0] && s >= k[i - 1][1], `${RADICALS[i].glyph}: ${n}, ${s} strokes`));
+  assert.ok(k.every(([n, s]) => n >= 1 && n <= 214 && s >= 1 && s <= 17));
+  assert.deepEqual(Object.keys(GLOSS).toSorted(), [...new Set(RADICALS.flatMap((r) => r.examples))].toSorted());
+  for (const [c, [pinyin, en]] of Object.entries(GLOSS)) assert.ok(/^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+$/.test(pinyin) && en, c);
+  assert.deepEqual(Object.keys(FORMS).toSorted(), RADICALS.filter((r) => r.glyphAlt).map((r) => r.glyph).toSorted());
+  for (const r of RADICALS.filter((x) => x.glyphAlt)) assert.ok([...FORMS[r.glyph][1]].every((c) => r.examples.includes(c)), r.glyph);
+});
+
+test('a radical gets a page only with at least 3 HSK 1 words, and every page has its own slug', () => {
+  const slugs = RADICAL_PAGES.map((p) => p.path.split('/').at(-2));
+  assert.equal(new Set(slugs).size, slugs.length, 'duplicate slug');
+  for (const p of RADICAL_PAGES) {
+    assert.ok(p.words.length >= 3, `${p.path}: ${p.words.length} HSK 1 words`);
+    assert.equal(p.sections.find((s) => s.id === 'hsk-1-words').table.rows.length, Math.min(12, p.words.length), p.path);
+  }
+  const paged = new Set(RADICAL_PAGES.map((p) => p.glyph));
+  for (const r of RADICALS.filter((x) => !paged.has(x.glyph))) assert.ok(wordsWith(r).length < 3, `${r.glyph} has ${wordsWith(r).length} words but no page`);
 });
 
 test('links in the copy point at learn pages', () => {

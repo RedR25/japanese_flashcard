@@ -183,6 +183,7 @@ const pageHtml = (p) => layout({
       ...(p.source && { isBasedOn: { '@type': 'CreativeWork', name: p.source.name, url: p.source.url, license: p.source.license?.[1] } }), // the source's licence, not a licence for this page
     },
     { '@type': 'FAQPage', '@id': `${SITE}${p.path}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) },
+    ...(p.ld ?? []), // a page's own nodes, such as a radical's DefinedTerm
   ],
   body: [
     crumbs(p),
