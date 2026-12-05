@@ -46,10 +46,12 @@ test('auth, validation and progress round-trip', async () => {
   assert.equal((await chat(cookie, [{ role: 'user', content: 'hint?' }], 'x'.repeat(4001))).status, 400, 'lesson screen too long');
   assert.equal((await chat(cookie, [{ role: 'user', content: 'hint?' }], { card: 'あ' })).status, 400, 'lesson screen must be text');
   for (const lang of ['fr', 5, null, ['en']]) assert.equal((await chat(cookie, [{ role: 'user', content: 'hi' }], undefined, lang)).status, 400, `lang ${lang}`);
-  const boss = await seed('admin@example.com', 'pending'); // admins have chat without the flag
+  const boss = await seed('admin@example.com', 'pending'); // admins follow their own Chat flag like everyone
   try {
-    assert.equal((await chat(boss.cookie, [{ role: 'user', content: 'hi' }])).status, 503, 'admin passes the chat gate');
-    assert.equal((await (await fetch(`${API}/api/me`, { headers: boss.cookie })).json()).user.chat, true);
+    assert.equal((await chat(boss.cookie, [{ role: 'user', content: 'hi' }])).status, 403, 'admin with Chat off is refused');
+    assert.equal((await (await fetch(`${API}/api/me`, { headers: boss.cookie })).json()).user.chat, false, 'so the chat bubble hides');
+    await db.query('update users set chat = true where id = $1', [boss.id]);
+    assert.equal((await chat(boss.cookie, [{ role: 'user', content: 'hi' }])).status, 503, 'admin with Chat on passes the gate');
   } finally {
     await db.query('delete from users where id = $1', [boss.id]);
   }

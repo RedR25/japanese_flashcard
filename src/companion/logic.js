@@ -93,7 +93,9 @@ const LESSON_END = new Set(['session-done', 'chapter-learned', 'game-end']);
 const STRICT = new Set(['wrong', 'idle-long', 'chat-sending', 'chat-error']); // she turns stern in the mood
 const QUIET = new Set(['card', 'ambient', 'chat-sending', 'chat-reply', 'chat-error']); // no line from the pose tables
 const TEASE_P = 0.35;
-const SITUATION_P = 0.7;
+// What she says follows what happened, not the pose she strikes: pose lines were each written for one moment
+// ("talking" says hello, "embarrassed" owns her own slip), so these events speak only from the tables that fit them.
+const SAYS = { correct: ['happy', 'laughing', 'cheering'], wrong: ['confused', 'disappointed', 'angry'], 'session-done': ['cheering'] };
 
 // which EVENT_LINES key fits what just happened (null: nothing special, use the pose line)
 function situation(event, ctx, data, milestone) {
@@ -179,8 +181,12 @@ export function react(ctx, event, data = {}, rand = Math.random) {
     line = pick(MOOD_LINES.reward, rand);
   }
   const key = !line && !mood && situation(event, ctx, data, milestone);
-  if (key && rand() < SITUATION_P) line = fill(pick(EVENT_LINES[key][tier <= 1 ? 'low' : 'high'], rand), { n: streak, total: data.total, misses: data.misses, score: data.score });
-  if (!line && !QUIET.has(event)) { const p = LINES[pose]?.[tier <= 1 ? 'low' : 'high']; line = p ? pick(p, rand) : null; }
+  if (key) line = fill(pick(EVENT_LINES[key][tier <= 1 ? 'low' : 'high'], rand), { n: streak, total: data.total, misses: data.misses, score: data.score });
+  if (!line && !QUIET.has(event)) {
+    const fits = SAYS[event], flirt = mood && event === 'correct'; // in the mood a right answer earns her flirty pose line
+    const p = LINES[!fits || flirt || fits.includes(pose) ? pose : fits[0]]?.[tier <= 1 ? 'low' : 'high'];
+    line = p ? pick(p, rand) : null;
+  }
 
   const ms = event === 'card' ? 0 : started ? 6500
     : event === 'chat-reply' ? Math.min(9000, 2600 + 40 * (data.length ?? 0))

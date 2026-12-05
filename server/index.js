@@ -18,7 +18,7 @@ const MAX_CARDS = 5000;
 const ADMINS = new Set(ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
 const isAdmin = (email) => ADMINS.has(email.toLowerCase());
 const approved = (u) => u.status === 'approved' || isAdmin(u.email);
-const canChat = (u) => isAdmin(u.email) || !!u.chat; // the owner never needs to flip their own flag
+const canChat = (u) => !!u.chat; // admins too: the Chat chip in Manage access is the only switch
 const STATUSES = ['pending', 'approved', 'denied'];
 
 await db.query(`

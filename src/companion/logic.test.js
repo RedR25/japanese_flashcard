@@ -46,6 +46,20 @@ test('no repeat of the last pose', () => {
   for (const r of [0, 0.5, 0.99]) assert.equal(react(ctx({ streak: 1, last: 'happy' }), 'correct', {}, () => r).pose, 'talking');
 });
 
+test('her line follows the answer, not the pose: no hello after a right answer, no praise or apology after a miss', () => {
+  const from = (...poses) => poses.flatMap((p) => [...LINES[p].low, ...LINES[p].high]);
+  const badRight = from('talking', 'confused', 'disappointed', 'angry', 'embarrassed', 'thinking');
+  const badWrong = from('talking', 'happy', 'laughing', 'cheering', 'embarrassed');
+  const r = mulberry32(11);
+  for (let i = 0; i < 2000; i++) {
+    const c = ctx({ tier: Math.floor(r() * 5), mature: r() < 0.5, mood: r() < 0.3, streak: Math.floor(r() * 12), missRun: Math.floor(r() * 5), comeback: r() < 0.2, last: POSES[Math.floor(r() * POSES.length)] });
+    const right = react(c, 'correct', {}, r), miss = react(c, 'wrong', {}, r);
+    assert.ok(!inLines(badRight, right.line), `correct as ${right.pose}: ${right.line?.en}`);
+    assert.ok(!inLines(badWrong, miss.line), `wrong as ${miss.pose}: ${miss.line?.en}`);
+  }
+  for (const l of draws(200, (g) => react(ctx(), 'session-done', { total: 1, misses: 0 }, g).line)) assert.ok(!inLines(from('talking'), l), l?.en);
+});
+
 test('variety: correct and wrong vary at tier 2', () => {
   for (const [ev, c] of [['correct', ctx({ tier: 2, streak: 1 })], ['wrong', ctx({ tier: 2, missRun: 1 })]]) {
     assert.ok(new Set(draws(200, (r) => react(c, ev, {}, r).pose)).size >= 3, ev);
