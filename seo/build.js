@@ -76,11 +76,16 @@ const breadcrumbs = (p) => ({
   itemListElement: trailOf(p).map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })),
 });
 
-function layout({ path, title, description, ld, body }) {
+// A page in another language sets htmlLang and locale; `alternates` ({ en: path, vi: path }) names each language's
+// version of the same page, itself included, and English stands in for any other language (x-default).
+function layout({ path, title, description, ld, body, htmlLang = 'en', locale = 'en_US', alternates }) {
   const url = path && SITE + path; // no path: the 404 page, kept out of the index
+  // The header and footer navs are site chrome, the same English on every page, so a page in another language marks them.
+  const chrome = htmlLang === 'en' ? '' : ' lang="en"';
   const meta = url ? [
     `<meta name="robots" content="index,follow,max-image-preview:large">`,
     `<link rel="canonical" href="${url}">`,
+    ...(alternates ? [...Object.entries(alternates), ['x-default', alternates.en]].map(([l, to]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${to}">`) : []),
     `<link rel="alternate" type="text/markdown" href="${url}index.md">`,
     `<meta property="og:type" content="article">`,
     `<meta property="og:site_name" content="Tomoling">`,
@@ -91,14 +96,14 @@ function layout({ path, title, description, ld, body }) {
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
     `<meta property="og:image:alt" content="${OG_ALT}">`,
-    `<meta property="og:locale" content="en_US">`,
+    `<meta property="og:locale" content="${locale}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(description)}">`,
     `<meta name="twitter:image" content="${SITE}/og.png">`,
   ] : [`<meta name="robots" content="noindex,follow">`];
   return `<!doctype html>
-<html lang="en">
+<html lang="${htmlLang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -114,14 +119,14 @@ ${meta.join('\n')}
 <link rel="stylesheet" href="/learn/learn.css">
 ${ld ? `<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': ld })}</script>\n` : ''}</head>
 <body>
-<header class="top">
+<header class="top"${chrome}>
 <a class="brand" href="/"><span class="badge" lang="ja" aria-hidden="true">友</span>Tomoling</a>
 <nav aria-label="Learn">${PAGES.map((p) => `<a href="${p.path}"${p.path === path ? ' aria-current="page"' : ''}>${esc(p.nav)}</a>`).join('')}</nav>
 </header>
 <main>
 ${body.filter(Boolean).join('\n')}
 </main>
-<footer class="foot">
+<footer class="foot"${chrome}>
 <nav aria-label="Site"><a href="/">Tomoling app</a><a href="${INDEX.path}">Learn</a>${PAGES.map((p) => `<a href="${p.path}">${esc(p.name)}</a>`).join('')}</nav>
 <p>Tomoling · <span lang="ja">友</span> · Japanese &amp; Chinese flashcards</p>
 </footer>
@@ -143,14 +148,22 @@ const FINE = {
 const cta = (links, fine) => `<p class="cta">${links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join('')}</p>${fine
   ? `\n<p class="fine">${esc(fine)}</p>` : ''}`;
 const cards = () => `<ul class="cards">${PAGES.map((p) => `<li><a href="${p.path}"><strong>${esc(p.name)}</strong><span>${esc(p.description)}</span></a></li>`).join('')}</ul>`;
-// Child and related page lists; each entry's CJK takes that page's language.
-const links = (ps) => `<ul>${ps.map((p) => `<li><a href="${p.path}">${prose(p.name, p.lang)}</a>: ${prose(p.description, p.lang)}</li>`).join('')}</ul>`;
+const langOf = (p) => p.htmlLang ?? 'en';
+// Child and related page lists on page `from`; each entry's CJK takes that page's language, and an entry in another
+// language than `from` says which.
+const links = (ps, from = INDEX) => `<ul>${ps.map((p) => `<li${langOf(p) === langOf(from) ? '' : ` lang="${langOf(p)}"`}><a href="${p.path}">${prose(p.name, p.lang)}</a>: ${prose(p.description, p.lang)}</li>`).join('')}</ul>`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// Spelled out by hand: toLocaleDateString would follow the build machine's locale and time zone.
-const updated = (date) => {
-  const [y, m, d] = date.split('-');
-  return `<p class="fine">Updated <time datetime="${date}">${+d} ${MONTHS[m - 1]} ${y}</time></p>`;
+// The words pageHtml and pageMd put around a page's own copy, by its htmlLang. Dates are spelled out by hand:
+// toLocaleDateString would follow the build machine's locale and time zone.
+const LABELS = {
+  en: { faq: 'Frequently asked questions', more: 'More on this topic', related: 'Related pages', updated: 'Updated', date: (y, m, d) => `${+d} ${MONTHS[m - 1]} ${y}`, fine: FINE },
+  vi: {
+    faq: 'Câu hỏi thường gặp', more: 'Xem thêm về chủ đề này', related: 'Trang liên quan', updated: 'Cập nhật', date: (y, m, d) => `ngày ${+d} tháng ${+m} năm ${y}`,
+    fine: { free: 'Học miễn phí trên Tomoling, không cần tài khoản. Đăng nhập bằng Google và gửi yêu cầu để mở khóa bộ từ vựng, trò chơi và đồng bộ tiến độ.' },
+  },
 };
+const labels = (p) => LABELS[langOf(p)];
+const updated = (date, L = LABELS.en) => `<p class="fine">${L.updated} <time datetime="${date}">${L.date(...date.split('-'))}</time></p>`;
 
 // A cell's text takes its column's lang; a [text, reading] cell is a chart cell (kana over romaji).
 const cell = (c, { lang }, head) => {
@@ -168,8 +181,10 @@ ${t.rows.map((r) => `<tr>${r.map((c, i) => cell(c, t.cols[i], i === 0)).join('')
 </tbody>
 </table></div>`;
 
-const guides = (kids) => kids.length > 0 && `<section id="guides">\n<h2>More on this topic</h2>\n${links(kids)}\n</section>`;
-const related = (ps) => ps.length > 0 && `<nav class="related" aria-labelledby="related"><h2 id="related">Related pages</h2>${links(ps)}</nav>`;
+// A section shows a table or, for a list of links, prose lines.
+const block = (s, lang) => (s.table ? table(s.table) : `<ul>${s.list.map((t) => `<li>${prose(t, lang)}</li>`).join('')}</ul>`);
+const guides = (p, kids = childrenOf(p)) => kids.length > 0 && `<section id="guides">\n<h2>${labels(p).more}</h2>\n${links(kids, p)}\n</section>`;
+const related = (p, ps = relatedOf(p)) => ps.length > 0 && `<nav class="related" aria-labelledby="related"><h2 id="related">${labels(p).related}</h2>${links(ps, p)}</nav>`;
 
 const pageHtml = (p) => layout({
   ...p,
@@ -189,14 +204,14 @@ const pageHtml = (p) => layout({
     crumbs(p),
     `<h1>${esc(p.h1)}</h1>`,
     ...p.intro.map((t, i) => `<p${i ? '' : ' class="lead"'}>${prose(t, p.lang)}</p>`),
-    cta(p.cta, FINE[p.access]),
+    cta(p.cta, labels(p).fine[p.access]),
     p.toc && `<nav class="toc" aria-labelledby="chapters"><h2 id="chapters">Chapters</h2><ol>${p.sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></nav>`,
-    ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${prose(s.h2, p.lang)}</h2>\n${table(s.table)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
-    guides(childrenOf(p)),
-    `<section id="faq">\n<h2>Frequently asked questions</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
-    related(relatedOf(p)),
+    ...p.sections.map((s) => `<section id="${s.id}">\n<h2>${prose(s.h2, p.lang)}</h2>\n${block(s, p.lang)}${s.note ? `\n<p class="note">${prose(s.note, p.lang)}</p>` : ''}\n</section>`),
+    guides(p),
+    `<section id="faq">\n<h2>${labels(p).faq}</h2>\n${p.faq.map(([q, a]) => `<h3>${prose(q, p.lang)}</h3>\n<p>${prose(a, p.lang)}</p>`).join('\n')}\n</section>`,
+    related(p),
     p.source && `<p class="source">${prose(credit(p.source))}</p>`,
-    updated(p.updated),
+    updated(p.updated, labels(p)),
     cta(p.cta),
   ],
 });
@@ -241,15 +256,15 @@ const mdList = (h2, ps) => (ps.length ? [`## ${h2}`, '', ...mdLinks(ps), ''] : [
 const pageMd = (p) => [
   `# ${p.h1}`, '',
   `Web page: ${SITE}${p.path}`,
-  `Updated: ${p.updated}`, '',
+  `${labels(p).updated}: ${p.updated}`, '',
   ...p.intro.flatMap((t) => [md(t), '']),
   p.cta.map(([label, href]) => `[${label}](${SITE}${href})`).join(' · '), '',
-  FINE[p.access], '', // a twin read on its own still says what "(members)" means
-  ...p.sections.flatMap((s) => [`## ${s.h2}`, '', mdTable(s.table), '', ...(s.note ? [md(s.note), ''] : [])]),
-  ...mdList('More on this topic', childrenOf(p)),
-  '## Frequently asked questions', '',
+  labels(p).fine[p.access], '', // a twin read on its own still says what "(members)" means
+  ...p.sections.flatMap((s) => [`## ${s.h2}`, '', s.table ? mdTable(s.table) : s.list.map((t) => `- ${md(t)}`).join('\n'), '', ...(s.note ? [md(s.note), ''] : [])]),
+  ...mdList(labels(p).more, childrenOf(p)),
+  `## ${labels(p).faq}`, '',
   ...p.faq.flatMap(([q, a]) => [`### ${md(q)}`, '', md(a), '']),
-  ...mdList('Related pages', relatedOf(p)),
+  ...mdList(labels(p).related, relatedOf(p)),
   ...(p.source ? [md(credit(p.source)), ''] : []),
 ].join('\n');
 

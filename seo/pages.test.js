@@ -125,7 +125,7 @@ test('every radical has a page with its own slug, and a word section only when H
 
 test('links in the copy point at learn pages', () => {
   for (const p of LEARN) {
-    const copy = [...p.intro, ...p.faq.flat(), ...p.sections.map((s) => s.note ?? '')].join('\n');
+    const copy = [...p.intro, ...p.faq.flat(), ...p.sections.flatMap((s) => [s.note ?? '', ...(s.list ?? [])])].join('\n');
     for (const [, to] of copy.matchAll(/\]\((\/learn\/[^)]*)\)/g)) {
       // A #fragment must name a section of its page, such as a word list's #chapter-3.
       const [path, id] = to.split('#');
@@ -173,7 +173,7 @@ test('word lists and radicals carry every entry', () => {
   assert.equal(rows(page('jlpt-n5-vocabulary')).length, 668);
   assert.equal(rows(page('hsk-1-vocabulary')).length, 300);
   assert.equal(rows(page('chinese-radicals')).length, 50);
-  for (const p of LEARN) for (const s of p.sections) assert.ok(s.table.rows.every((r) => r.length === s.table.cols.length), `${p.path} ${s.id}`);
+  for (const p of LEARN) for (const s of p.sections.filter((x) => x.table)) assert.ok(s.table.rows.every((r) => r.length === s.table.cols.length), `${p.path} ${s.id}`);
 });
 
 test('titles fit 60 characters, descriptions 160, and every page has an FAQ', () => {
@@ -191,6 +191,21 @@ test('every page has its own path, and every parent and related path is a page',
   for (const path of paths) assert.match(path, /^\/learn\/([a-z0-9-]+\/){0,2}$/);
   for (const p of [INDEX, ...LEARN]) {
     for (const to of [p.parent, ...(p.related ?? [])].filter(Boolean)) assert.ok(paths.includes(to), `${p.path} → ${to}`);
+  }
+});
+
+test('hreflang alternates are reciprocal, include the page itself and name each page in its own language', () => {
+  const pages = [INDEX, ...LEARN].filter((p) => p.alternates);
+  assert.ok(pages.length >= 2);
+  for (const p of pages) {
+    assert.ok(p.alternates.en, `${p.path}: no en version for x-default`);
+    assert.ok(Object.values(p.alternates).includes(p.path), `${p.path} is not among its own alternates`);
+    for (const [lang, to] of Object.entries(p.alternates)) {
+      const q = BY_PATH.get(to);
+      assert.ok(q, `${p.path} → ${to}: not a page`);
+      assert.deepEqual(q.alternates, p.alternates, `${to} does not point back at ${p.path} the same way`);
+      assert.equal(q.htmlLang ?? 'en', lang, `${to} is not in ${lang}`);
+    }
   }
 });
 
