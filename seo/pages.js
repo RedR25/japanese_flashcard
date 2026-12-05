@@ -146,7 +146,7 @@ export const PAGES = [
     ],
     teaches: 'Common Chinese radicals (bùshǒu / bộ thủ): their meanings, pinyin and Hán Việt names',
     type: 'Reference chart', inLanguage: ['en', 'zh-Hans', 'vi'],
-    related: ['/learn/hsk-1-vocabulary/'],
+    related: ['/learn/hsk-1-vocabulary/', '/learn/bo-thu/'],
     alternates: { en: '/learn/chinese-radicals/', vi: '/learn/bo-thu/' }, // seo/vi.js's Vietnamese version
     updated: '2026-12-06',
   },

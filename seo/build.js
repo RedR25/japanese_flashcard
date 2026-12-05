@@ -135,10 +135,13 @@ ${body.filter(Boolean).join('\n')}
 `;
 }
 
+const langOf = (p) => p.htmlLang ?? 'en';
+// The trail's ancestors (Tomoling, Learn…) are English site chrome, so a page in another language marks them.
 const crumbs = (p) => {
   const trail = trailOf(p);
+  const chrome = langOf(p) === 'en' ? '' : ' lang="en"';
   return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map(([name, path], i) => (i < trail.length - 1
-    ? `<li><a href="${path}">${esc(name)}</a></li>` : `<li aria-current="page">${esc(name)}</li>`)).join('')}</ol></nav>`;
+    ? `<li${chrome}><a href="${path}">${esc(name)}</a></li>` : `<li aria-current="page">${esc(name)}</li>`)).join('')}</ol></nav>`;
 };
 const FINE = {
   free: 'Free to study in Tomoling without an account. Sign in with Google and request access to unlock the vocabulary decks, the games and synced progress.',
@@ -148,7 +151,6 @@ const FINE = {
 const cta = (links, fine) => `<p class="cta">${links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join('')}</p>${fine
   ? `\n<p class="fine">${esc(fine)}</p>` : ''}`;
 const cards = () => `<ul class="cards">${PAGES.map((p) => `<li><a href="${p.path}"><strong>${esc(p.name)}</strong><span>${esc(p.description)}</span></a></li>`).join('')}</ul>`;
-const langOf = (p) => p.htmlLang ?? 'en';
 // Child and related page lists on page `from`; each entry's CJK takes that page's language, and an entry in another
 // language than `from` says which.
 const links = (ps, from = INDEX) => `<ul>${ps.map((p) => `<li${langOf(p) === langOf(from) ? '' : ` lang="${langOf(p)}"`}><a href="${p.path}">${prose(p.name, p.lang)}</a>: ${prose(p.description, p.lang)}</li>`).join('')}</ul>`;
@@ -159,10 +161,15 @@ const LABELS = {
   en: { faq: 'Frequently asked questions', more: 'More on this topic', related: 'Related pages', updated: 'Updated', date: (y, m, d) => `${+d} ${MONTHS[m - 1]} ${y}`, fine: FINE },
   vi: {
     faq: 'Câu hỏi thường gặp', more: 'Xem thêm về chủ đề này', related: 'Trang liên quan', updated: 'Cập nhật', date: (y, m, d) => `ngày ${+d} tháng ${+m} năm ${y}`,
-    fine: { free: 'Học miễn phí trên Tomoling, không cần tài khoản. Đăng nhập bằng Google và gửi yêu cầu để mở khóa bộ từ vựng, trò chơi và đồng bộ tiến độ.' },
+    fine: { free: 'Học miễn phí trên Tomoling, không cần tài khoản. Đăng nhập bằng Google và gửi yêu cầu truy cập để mở khóa các bộ thẻ từ vựng, trò chơi và đồng bộ tiến độ học.' },
   },
 };
-const labels = (p) => LABELS[langOf(p)];
+// A page whose language has no fine print for its access fails the build rather than shipping without saying what's free.
+const labels = (p) => {
+  const L = LABELS[langOf(p)];
+  if (!L?.fine[p.access]) throw new Error(`seo: ${p.path} has no ${langOf(p)} fine print for access "${p.access}"`);
+  return L;
+};
 const updated = (date, L = LABELS.en) => `<p class="fine">${L.updated} <time datetime="${date}">${L.date(...date.split('-'))}</time></p>`;
 
 // A cell's text takes its column's lang; a [text, reading] cell is a chart cell (kana over romaji).
