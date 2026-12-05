@@ -44,7 +44,7 @@ const JLPT = [
     more: 'All the readings are written in [hiragana](/learn/hiragana/).',
     note: '百 (hyaku, hundred) and 千 (sen, thousand) change sound after some numbers: 300 is さんびゃく (sanbyaku), 600 ろっぴゃく (roppyaku), 800 はっぴゃく (happyaku), 3,000 さんぜん (sanzen) and 8,000 はっせん (hassen). Zero is れい (rei), as here, or the loanword ゼロ (zero).',
     faq: [
-      ['How do you say 4 in Japanese?', 'よん (yon), the reading in this list. し (shi) is the other reading, kept in a few fixed words such as 四月 (shigatsu, April). Watch two more: 4 o’clock is 四時 (yoji) and four people 四人 (yonin).'],
+      ['How do you say 4 in Japanese?', 'よん (yon), the reading in this list. し (shi) is the older reading, kept in words such as 四月 (shigatsu, April), and a third, よ (yo), appears in 四時 (yoji, 4 o’clock) and 四人 (yonin, four people).'],
       ['Is 7 nana or shichi, and 9 kyū or ku?', 'Both, depending on the word. なな (nana) and きゅう (kyū) are the everyday readings and the ones in this list; しち (shichi) and く (ku) appear in the months 七月 (shichigatsu, July) and 九月 (kugatsu, September) and in 7 and 9 o’clock, 七時 (shichiji) and 九時 (kuji).'],
       ['How do you say 10,000 in Japanese?', 'いちまん (ichiman), written 一万. Japanese counts big numbers in units of 万 (man, ten thousand), not thousands: 100,000 is 十万 (jūman) and 1,000,000 is 百万 (hyakuman). 100 and 1,000, by contrast, are just ひゃく (hyaku) and せん (sen).'],
     ],
@@ -71,7 +71,7 @@ const JLPT = [
     h1: 'Days and dates in Japanese (JLPT N5)',
     lede: `The days of the week in Japanese all end in 曜日 (yōbi): 月曜日 (getsuyōbi, Monday), 火曜日 (kayōbi, Tuesday), 水曜日 (suiyōbi, Wednesday), 木曜日 (mokuyōbi, Thursday), 金曜日 (kin'yōbi, Friday), 土曜日 (doyōbi, Saturday) and 日曜日 (nichiyōbi, Sunday). Dates of the month are mostly a number plus 日 (nichi), but the 1st to the 10th, the 14th, the 20th and the 24th have special readings: ついたち (tsuitachi, the 1st), ふつか (futsuka, the 2nd), みっか (mikka, the 3rd) and so on, with じゅうよっか (jūyokka) for the 14th, はつか (hatsuka) for the 20th and にじゅうよっか (nijūyokka) for the 24th.`,
     faq: [
-      ['Why are the Japanese days of the week named after fire, water and wood?', 'They are named after the sun (日), the moon (月) and the five planets known since ancient times, whose Japanese names use fire, water, wood, gold and earth: 火星 (kasei, Mars), 水星 (suisei, Mercury), 木星 (mokusei, Jupiter), 金星 (kinsei, Venus) and 土星 (dosei, Saturn).'],
+      ['Why are the Japanese days of the week named after fire, water and wood?', 'They are named after the sun (日), the moon (月) and the five planets known since ancient times, whose Japanese names use fire, water, wood, metal (金, also gold) and earth: 火星 (kasei, Mars), 水星 (suisei, Mercury), 木星 (mokusei, Jupiter), 金星 (kinsei, Venus) and 土星 (dosei, Saturn).'],
       ['Does ふつか mean the 2nd or two days?', 'Both: ふつか (futsuka) to とおか (tōka), and はつか (hatsuka), also count days, so 三日 (mikka) is the 3rd or three days. The 1st is the exception: one day is いちにち (ichinichi), and only the date is ついたち (tsuitachi).'],
       ['How do you say the 17th and 19th in Japanese?', 'じゅうしちにち (jūshichinichi) and じゅうくにち (jūkunichi): from the 11th on, dates use the readings しち and く for 7 and 9, so the 27th and 29th are にじゅうしちにち (nijūshichinichi) and にじゅうくにち (nijūkunichi). [Japanese numbers](/learn/jlpt-n5-vocabulary/numbers/) has both readings of each.'],
     ],
@@ -80,7 +80,7 @@ const JLPT = [
   {
     slug: 'weeks-months-years', chapter: 'Weeks, months & years', name: 'Weeks, months and years in Japanese',
     title: 'Weeks, Months & Years in Japanese (JLPT N5) | Tomoling',
-    description: (n) => `This week, next month, last year: ${n} JLPT N5 time words with kana, English and Vietnamese, how 今, 先, 来 and 毎 build them, and the months.`,
+    description: (n) => `This week, next month, last year: ${n} JLPT N5 time words with kana, English and Vietnamese, how 今, 先, 来 and 毎 build them, and how to say the months.`,
     h1: 'Weeks, months and years in Japanese (JLPT N5)',
     lede: 'This week, last week and next week in Japanese are 今週 (konshū), 先週 (senshū) and 来週 (raishū): 今 (kon, this), 先 (sen, last) and 来 (rai, next) plus 週 (shū, week), and 毎 (mai, every) makes 毎週 (maishū, every week). Months follow the same pattern with 月: 今月 (kongetsu), 先月 (sengetsu), 来月 (raigetsu). Years break it: this year is 今年 (kotoshi) and last year 去年 (kyonen); only next year, 来年 (rainen), fits.',
     note: '月 has three readings in these and related words: げつ (getsu) in 今月, つき (tsuki) in 毎月 (maitsuki), and がつ (gatsu) in the names of the months. 毎月 and 毎年 (maitoshi) can also be read まいげつ (maigetsu) and まいねん (mainen).',
@@ -130,7 +130,7 @@ const JLPT = [
     faq: [
       ['How do you say “I have a cold” in Japanese?', '風邪をひきました (kaze o hikimashita), literally “I caught a cold”. 風邪 (kaze) sounds the same as 風 (kaze, wind), in [weather and seasons](/learn/jlpt-n5-vocabulary/weather-and-seasons/).'],
       ['How do you say tall in Japanese?', 'For people, 背が高い (se ga takai): 背 (se) is your height and 高い (takai) means high. Short is 背が低い (se ga hikui).'],
-      ['What does お元気ですか mean?', '“How are you?” 元気 (genki) means healthy or full of energy, and the usual answer is 元気です (genki desu), “I’m fine”.'],
+      ['What does お元気ですか mean?', '“How are you?”, said to someone you haven’t seen for a while rather than as an everyday greeting. 元気 (genki) means healthy or full of energy, and the usual answer is 元気です (genki desu), “I’m fine”.'],
     ],
     related: [N5('weather-and-seasons'), N5('food')],
   },
@@ -157,7 +157,7 @@ const JLPT = [
     note: 'Japanese has two pairs for thick and thin: 太い (futoi) and 細い (hosoi) for long, round things such as a pen or a rope, and 厚い (atsui) and 薄い (usui) for flat things such as a book or paper.',
     faq: [
       ['Is 青 blue or green in Japanese?', 'Blue, but it also covers some greens: a green traffic light is 青信号 (aoshingō). The everyday word for green is 緑 (midori).'],
-      ['How do you ask what color something is in Japanese?', '何色ですか (nani iro desu ka), “what color is it?”. The answer is the color word with です (desu): 赤です (aka desu), “it’s red”.'],
+      ['How do you ask what color something is in Japanese?', '何色ですか (naniiro desu ka), “what color is it?”. The answer is the color word with です (desu): 赤です (aka desu), “it’s red”.'],
       ['What does 薄い mean besides thin?', 'Light or weak: 薄い色 (usui iro) is a pale color and 薄い味 (usui aji) a mild taste. The opposite in both senses is 濃い (koi), not 厚い.'],
     ],
     related: [N5('weather-and-seasons'), N5('food')],
@@ -188,8 +188,8 @@ const HSK1 = [
     note: '零 (líng) fills a gap inside a number: 105 is 一百零五 (yìbǎi líng wǔ). 个 (gè) is the general measure word, usually unstressed in the neutral tone, as in 三个 (sān ge), three of them.',
     faq: [
       ['What is the difference between 二 and 两?', `二 (èr) is the number two: in counting, in numbers such as 十二 (shí'èr, 12) and in order, as in 第二 (dì-èr, second). 两 (liǎng) is two of something and comes before a measure word: 两个 (liǎng ge), 两杯茶 (liǎng bēi chá, two cups of tea). For 200 both 二百 and 两百 are heard; for 2,000, 两千 (liǎngqiān) is usual.`],
-      ['How do you ask how many in Chinese?', '几 (jǐ) asks about a small number, usually under ten, and takes a measure word: 几个人？ (jǐ ge rén?), how many people? 多少 (duōshao) asks about any number, and the measure word is optional: 多少钱？ (duōshao qián?), how much money?'],
-      ['Why is 一 sometimes yí or yì?', 'Its tone changes with the next syllable. 一 is yī on its own, in counting and at the end of a number; before a fourth tone it becomes yí, as in 一半 (yíbàn) and 一个 (yí ge), and before the other tones yì, as in 一天 (yì tiān, one day). In phone and room numbers, 1 is often read yāo.'],
+      ['How do you ask how many in Chinese?', '几 (jǐ) asks about a number you expect to be small, usually under ten, or one from a fixed range, as in 几号 (jǐ hào) and 星期几 (xīngqī jǐ), and takes a measure word: 几个人？ (jǐ ge rén?), how many people? 多少 (duōshao) asks about any number, and the measure word is optional: 多少钱？ (duōshao qián?), how much money?'],
+      ['Why is 一 sometimes yí or yì?', 'Its tone changes with the next syllable. 一 is yī on its own, in counting, at the end of a number and as an ordinal, as in 第一 (dì-yī) and 一月 (yīyuè, January); before a fourth tone it becomes yí, as in 一半 (yíbàn) and 一个 (yí ge), and before the other tones yì, as in 一天 (yì tiān, one day). In phone and room numbers, 1 is often read yāo.'],
     ],
     related: [N5('numbers'), HSK('days-and-dates')],
   },
@@ -202,7 +202,7 @@ const HSK1 = [
     more: '妈, 姐, 妹 and 她 all carry 女, the [woman radical](/learn/chinese-radicals/woman/).',
     note: '家 (jiā) is both home and family, so 我家 (wǒ jiā) is my home or my family. 她 (tā, she) sounds exactly like 他 (tā, he); only the character shows the difference.',
     faq: [
-      ['How do you ask how many people are in someone’s family in Chinese?', '你家有几口人？ (Nǐ jiā yǒu jǐ kǒu rén?) 口 (kǒu), mouth, is the measure word for family members, so an answer is 我家有四口人 (wǒ jiā yǒu sì kǒu rén), there are four of us.'],
+      ['How do you ask how many people are in someone’s family in Chinese?', '你家有几口人？ (nǐ jiā yǒu jǐ kǒu rén?) 口 (kǒu), mouth, is the measure word for family members, so an answer is 我家有四口人 (wǒ jiā yǒu sì kǒu rén), there are four of us.'],
       ['How do you say “I don’t have” in Chinese?', '没有 (méiyǒu): 有 (yǒu, to have) is negated with 没, never 不. 我没有哥哥 (wǒ méiyǒu gēge) is “I don’t have an older brother”.'],
       ['How do you say grandparents in Chinese?', 'Your father’s parents are 爷爷 (yéye) and 奶奶 (nǎinai); your mother’s are 外公 (wàigōng) and 外婆 (wàipó), or 姥爷 (lǎoye) and 姥姥 (lǎolao) in the north. They are not in the HSK 1 list.'],
     ],
@@ -211,15 +211,15 @@ const HSK1 = [
   {
     slug: 'days-and-dates', chapter: 'Days & dates', name: 'Days and dates in Chinese',
     title: 'Days of the Week & Dates in Chinese (HSK 1) | Tomoling',
-    description: (n) => `Days of the week and dates in Chinese: ${n} HSK 1 words with pinyin, English and Vietnamese, 星期一 to 星期日, and 号 vs 日.`,
+    description: (n) => `Days of the week and dates in Chinese: 星期 plus a number for 星期一 to 星期六, 星期日, 号 vs 日, and ${n} HSK 1 words with pinyin, English and Vietnamese.`,
     h1: 'Days and dates in Chinese (HSK 1)',
     lede: `The days of the week in Chinese are 星期 (xīngqī, week) plus a number: 星期一 (xīngqīyī) is Monday, 星期二 (xīngqī'èr) Tuesday, and so on to 星期六 (xīngqīliù), Saturday. Sunday is 星期日 (xīngqīrì) or, less formally, 星期天 (xīngqītiān). Dates run from big to small, year, month, day: 2026年12月6号 (èr líng èr liù nián shí'èr yuè liù hào) is 6 December 2026, with the year read digit by digit.`,
-    more: '星, 明, 昨, 早, 晚 and 时 all contain 日, the [sun radical](/learn/chinese-radicals/sun/).',
+    more: `星期一 to 星期六 are 星期 plus 一 to 六 from [Chinese numbers](/learn/hsk-1-vocabulary/numbers/), and 星期天 is in [Clock & daily routine](${anchor('hsk-1-vocabulary', 'Clock & daily routine')}). 星, 明, 昨, 早, 晚 and 时 all contain 日, the [sun radical](/learn/chinese-radicals/sun/).`,
     note: `月 (yuè) is both month and moon, and the months are numbers plus 月: 一月 (yīyuè) is January and 十二月 (shí'èryuè) December.`,
     faq: [
       ['What is the difference between 号 and 日 in dates?', 'Both mark the day of the month. 号 (hào) is the everyday spoken form, and 日 (rì) the written, more formal one, as on calendars and forms.'],
-      ['How do you ask the date in Chinese?', '今天几月几号？ (Jīntiān jǐ yuè jǐ hào?), what’s the date today? For the day of the week, ask 今天星期几？ (Jīntiān xīngqī jǐ?).'],
-      ['How do you ask someone’s age in Chinese?', '你多大？ (Nǐ duō dà?) to an adult your age, or 你几岁？ (Nǐ jǐ suì?) to a child. The answer uses 岁 (suì): 我二十岁 (wǒ èrshí suì), I’m 20.'],
+      ['How do you ask the date in Chinese?', '今天几月几号？ (jīntiān jǐ yuè jǐ hào?), what’s the date today? For the day of the week, ask 今天星期几？ (jīntiān xīngqī jǐ?).'],
+      ['How do you ask someone’s age in Chinese?', '你多大？ (nǐ duō dà?) to an adult your age, or 你几岁？ (nǐ jǐ suì?) to a child. The answer uses 岁 (suì): 我二十岁 (wǒ èrshí suì), I’m 20.'],
     ],
     related: [N5('days-and-dates'), HSK('numbers')],
   },
