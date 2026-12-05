@@ -7,4 +7,6 @@
 // Optional: `related` paths, `source`, `toc`.
 // Topic modules import SITE, PAGES and helpers from pages.js and are spread in here. Only build.js and the tests import
 // this file, so pages.js never has to and there's no import cycle.
-export const EXTRA = [];
+import { COMPARE } from './compare.js';
+
+export const EXTRA = [...COMPARE];

@@ -5,6 +5,7 @@ import { DECKS } from '../src/decks.js';
 import { RADICALS } from '../src/data/radicals.js';
 import { ABOUT, INDEX, ORG, PAGES } from './pages.js';
 import { EXTRA } from './extra.js';
+import { COMPARE } from './compare.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
@@ -32,6 +33,41 @@ test('kana pages list the 33 yōon of their script in Hepburn', () => {
     const yoon = Object.fromEntries(page(slug).sections.find((s) => s.id === 'yoon').table.rows.flatMap((r) => r.slice(1)));
     assert.equal(Object.keys(yoon).length, 33, slug);
     for (const [kana, romaji] of Object.entries(spot)) assert.equal(yoon[kana], romaji, kana);
+  }
+});
+
+test('the hiragana vs katakana table pairs the 46 basic kana by deck index, in deck order', () => {
+  const [hira, kata] = ['hiragana', 'katakana'].map((id) => DECKS.find((d) => d.id === id).cards);
+  const rows = BY_PATH.get('/learn/hiragana-vs-katakana/').sections[0].table.rows;
+  assert.equal(rows.length, 46);
+  const at = rows.map(([romaji, h, k]) => {
+    const i = hira.findIndex((c) => c.glyph === h);
+    assert.ok(i >= 0 && kata[i].glyph === k && hira[i].answer === romaji, `${romaji} ${h} ${k}`);
+    return i;
+  });
+  assert.deepEqual(at, at.toSorted((a, b) => a - b));
+});
+
+test('look-alike pages use kana from the decks, and every one of them has an example word', () => {
+  const decks = new Set(DECKS.find((d) => d.id === 'kana-mixed').cards.map((c) => c.glyph));
+  const pages = COMPARE.filter((p) => p.glyphs);
+  assert.ok(pages.length >= 9);
+  for (const p of pages) {
+    const table = (id) => p.sections.find((s) => s.id === id).table.rows;
+    const examples = table('examples');
+    assert.ok(examples.length >= 2, `${p.path}: ${examples.length} example words`);
+    for (const [g] of table('tell-apart')) {
+      assert.ok(decks.has(g), `${p.path}: ${g} is in neither kana deck`);
+      assert.ok(examples.some((r) => r[3].split(', ').includes(g)), `${p.path}: no example word with ${g}`);
+    }
+    for (const [, kana, , named] of examples) for (const g of named.split(', ')) assert.ok(kana.includes(g), `${p.path}: ${kana} has no ${g}`);
+  }
+});
+
+test('links in the copy point at learn pages', () => {
+  for (const p of LEARN) {
+    const copy = [...p.intro, ...p.faq.flat(), ...p.sections.map((s) => s.note ?? '')].join('\n');
+    for (const [, to] of copy.matchAll(/\]\((\/learn\/[^)]*)\)/g)) assert.ok(BY_PATH.has(to), `${p.path} → ${to}`);
   }
 });
 
