@@ -97,11 +97,11 @@ export const PAGES = [
     small: ['ぢ', 'づ', 'じ', 'ず', 'ゃ, ゅ, ょ and っ'],
     ya: [...'ゃゅょ'],
     faq: [
-      ['What is the difference between hiragana and katakana?', 'They write exactly the same sounds. Hiragana is used for native Japanese words, grammar endings and particles; [katakana](/learn/katakana/) is used mainly for words borrowed from other languages, foreign names and emphasis.'],
+      ['What is the difference between hiragana and katakana?', 'They write exactly the same sounds. Hiragana is used for native Japanese words, grammar endings and particles; [katakana](/learn/katakana/) is used mainly for words borrowed from other languages, foreign names and emphasis. The [hiragana vs katakana guide](/learn/hiragana-vs-katakana/) puts the two scripts side by side.'],
       ['What do dakuten and handakuten do?', 'Dakuten (゛, two small strokes) voice a consonant: か ka becomes が ga, さ sa becomes ざ za, た ta becomes だ da and は ha becomes ば ba. Handakuten (゜, a small circle) turns the h row into p: は ha becomes ぱ pa.'],
       ['How do I learn hiragana?', `Learn one row of the chart at a time, say each sound out loud and test yourself straight away. ${study}`],
     ],
-    related: ['/learn/katakana/', '/learn/jlpt-n5-vocabulary/'],
+    related: ['/learn/katakana/', '/learn/hiragana-vs-katakana/', '/learn/jlpt-n5-vocabulary/'],
     updated: '2026-12-06',
   }),
   kana({
@@ -115,7 +115,7 @@ export const PAGES = [
       ['Should I learn hiragana or katakana first?', 'Hiragana first: it appears in every Japanese sentence, in grammar endings and particles. Katakana comes right after and goes quickly, because it writes the same sounds.'],
       ['What does the long dash ー mean in katakana?', 'It lengthens the vowel before it: コーヒー is kōhī, with a long o and a long i. Hiragana usually writes a long vowel with an extra vowel instead, as in おかあさん (okāsan).'],
     ],
-    related: ['/learn/hiragana/', '/learn/jlpt-n5-vocabulary/'],
+    related: ['/learn/hiragana/', '/learn/hiragana-vs-katakana/', '/learn/jlpt-n5-vocabulary/'],
     updated: '2026-12-06',
   }),
   {

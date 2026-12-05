@@ -48,7 +48,7 @@ test('the hiragana vs katakana table pairs the 46 basic kana by deck index, in d
   assert.deepEqual(at, at.toSorted((a, b) => a - b));
 });
 
-test('look-alike pages use kana from the decks, and every one of them has an example word', () => {
+test('look-alike pages use kana from the decks, and every one has an example word unless its page lists it in noWords', () => {
   const decks = new Set(DECKS.find((d) => d.id === 'kana-mixed').cards.map((c) => c.glyph));
   const pages = COMPARE.filter((p) => p.glyphs);
   assert.ok(pages.length >= 9);
@@ -56,10 +56,12 @@ test('look-alike pages use kana from the decks, and every one of them has an exa
     const table = (id) => p.sections.find((s) => s.id === id).table.rows;
     const examples = table('examples');
     assert.ok(examples.length >= 2, `${p.path}: ${examples.length} example words`);
-    for (const [g] of table('tell-apart')) {
-      assert.ok(decks.has(g), `${p.path}: ${g} is in neither kana deck`);
-      assert.ok(examples.some((r) => r[3].split(', ').includes(g)), `${p.path}: no example word with ${g}`);
-    }
+    const kana = table('tell-apart').map(([g]) => g);
+    for (const g of kana) assert.ok(decks.has(g), `${p.path}: ${g} is in neither kana deck`);
+    // Exactly the listed kana go without a word: an unlisted gap or a stale exemption both fail.
+    assert.deepEqual(kana.filter((g) => !examples.some((r) => r[3].split(', ').includes(g))), p.noWords, `${p.path}: kana without an example word`);
+    const { note } = p.sections.find((s) => s.id === 'examples');
+    if (p.noWords.length) assert.ok(note.includes('No word in the JLPT N5 list uses') && p.noWords.every((g) => note.includes(g)), note);
     for (const [, kana, , named] of examples) for (const g of named.split(', ')) assert.ok(kana.includes(g), `${p.path}: ${kana} has no ${g}`);
   }
 });

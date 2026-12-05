@@ -1,6 +1,6 @@
 // Comparison guides: hiragana vs katakana, and the kana learners mix up. The ledes, shape cues and FAQs are written by
 // hand; each kana's romaji and script come from the decks and its example words from the JLPT N5 list, so a kana the
-// list has no word for fails the build here instead of shipping a row with nothing to show.
+// list has no word for fails the build here, unless its page names it in `noWords` (and the page then says so).
 import { DECKS } from '../src/decks.js';
 import n5 from '../src/data/range/n5.js';
 
@@ -24,18 +24,18 @@ const kana = (path, g) => {
 const PAIRS = HIRA.flatMap((h, i) => (h.glyph.normalize('NFD').length > 1 ? [] : [[h.answer, h.glyph, KATA[i].glyph]]));
 
 // A look-alike page: `cues` is [kana, what to look for] per kana; parent, name, h1, teaches, cta and both tables follow.
-const lookalike = ({ path, cues, note, ...page }) => {
+const lookalike = ({ path, cues, note, noWords = [], ...page }) => {
   const glyphs = cues.map(([g]) => g);
   const labels = glyphs.map((g) => `${g} (${kana(path, g).romaji})`);
   const scripts = [...new Set(glyphs.map((g) => kana(path, g).script.toLowerCase()))];
   const words = [...new Set(glyphs.flatMap((g) => {
     const ws = WORDS.filter((w) => w.kana.includes(g)).slice(0, 3);
-    if (!ws.length) throw new Error(`seo: ${path} has no JLPT N5 example word with ${g}; use kana the list has words for`);
+    if (!ws.length && !noWords.includes(g)) throw new Error(`seo: ${path} has no JLPT N5 example word with ${g}; use kana the list has words for`);
     return ws;
   }))];
   const name = glyphs.length === 2 ? labels.join(' vs ') : join(labels, 'and');
   return {
-    path, parent: path.replace(/[^/]+\/$/, ''), glyphs, name, h1: `${name}: how to tell them apart`,
+    path, parent: path.replace(/[^/]+\/$/, ''), glyphs, noWords, name, h1: `${name}: how to tell them apart`,
     access: 'free', lang: 'ja', inLanguage: ['en', 'ja'], type: 'Comparison guide', updated: UPDATED,
     teaches: `Telling the ${scripts.join(' and ')} ${join(labels, 'and')} apart`,
     cta: scripts.length > 1 ? MIX : [[`Study ${scripts[0]} free in Tomoling`, `/#/d/${scripts[0]}`]],
@@ -56,7 +56,7 @@ const lookalike = ({ path, cues, note, ...page }) => {
           // A word with two of the page's kana names both, so it's never unclear which one it shows.
           rows: words.map((w) => [w.ja, w.kana, w.en, glyphs.filter((g) => w.kana.includes(g)).join(', ')]),
         },
-        note: [FROM_N5, note].filter(Boolean).join(' '),
+        note: [FROM_N5, noWords.length && `No word in the JLPT N5 list uses ${join(noWords, 'or')}.`, note].filter(Boolean).join(' '),
       },
     ],
     ...page,
@@ -123,7 +123,7 @@ export const COMPARE = [
       ['Why do some hiragana and katakana look the same?', 'Both scripts grew out of kanji. Hiragana came from cursive forms of whole kanji and katakana mostly from parts of kanji, so a pair from the same kanji can end up alike: か and カ both come from 加. も and モ (from 毛) and や and ヤ (from 也) are two more such pairs.'],
       ['How can I tell which script a word is in?', 'Look at its neighbours. Katakana words are mostly loanwords and often have the long-vowel mark ー, as in セーター (sētā, sweater); hiragana sits next to kanji or spells whole native words, such as より (yori, than).'],
     ],
-    related: ['/learn/hiragana/', '/learn/katakana/', K('shi-vs-tsu'), H('sa-ki-chi')],
+    related: ['/learn/hiragana/', '/learn/katakana/', K('shi-tsu-so-n'), H('sa-ki-chi')],
   }),
   lookalike({
     path: H('nu-vs-me'),
@@ -242,22 +242,25 @@ export const COMPARE = [
     related: ['/learn/hiragana/', H('sa-ki-chi'), H('a-vs-o')],
   }),
   lookalike({
-    path: K('shi-vs-tsu'),
-    title: 'Shi vs Tsu (シ vs ツ): How to Tell Them Apart | Tomoling',
-    description: 'Shi vs tsu (シ vs ツ) in katakana: where the short strokes sit and which way the long stroke goes, the same rule for ソ and ン, and real example words.',
+    path: K('shi-tsu-so-n'),
+    title: 'Shi, Tsu, So and N (シ ツ ソ ン): Tell Them Apart | Tomoling',
+    description: 'Katakana shi, tsu, so and n (シ, ツ, ソ, ン): where the short strokes sit, which way the long stroke goes, and real example words.',
     intro: [
-      'シ (shi) has its two short strokes on the left, one above the other, and its long stroke sweeps up from the bottom left. ツ (tsu) has its two short strokes side by side along the top, and its long stroke sweeps down from the top right.',
-      'Both are in the [katakana chart](/learn/katakana/). When the long stroke is hard to judge, look at the short strokes: stacked on the left and almost flat means シ; in a row on top and almost upright means ツ.',
+      'シ (shi) and ン (n) have short strokes lying almost flat on the left, and a long stroke that sweeps up from the bottom left. ツ (tsu) and ソ (so) have short strokes standing almost upright at the top, and a long stroke that sweeps down from the top right. シ and ツ have two short strokes; ン and ソ have one.',
+      'All four are in the [katakana chart](/learn/katakana/). Sort a kana into its pair by which way its strokes point, then count the short strokes.',
     ],
     cues: [
       ['シ', 'Three strokes. Two short strokes stacked on the left, almost flat; the long stroke starts at the bottom left and sweeps up to the right.'],
       ['ツ', 'Three strokes. Two short strokes side by side along the top, almost upright; the long stroke starts at the top right and sweeps down to the bottom left.'],
+      ['ソ', 'Two strokes. One short stroke at the top left, almost upright; the long stroke starts at the top right and sweeps down to the bottom left.'],
+      ['ン', 'Two strokes. One short stroke on the left, almost flat; the long stroke starts at the bottom left and sweeps up to the right.'],
     ],
+    noWords: ['ソ'],
     note: 'シ followed by a small ャ, ュ or ョ is read sha, shu or sho, as in シャツ (shatsu, shirt).',
     faq: [
-      ['Which way does the long stroke of ツ go?', 'Down. It starts at the top right and sweeps down to the bottom left. The long stroke of シ goes the other way: up from the bottom left.'],
-      ['How do I tell シ from ツ in print?', 'Look at the two short strokes. In シ they sit one above the other on the left and lie almost flat; in ツ they sit side by side along the top and stand almost upright.'],
-      ['Does the same rule work for ソ and ン?', 'Yes. ソ (so) has its short stroke at the top and a long stroke that sweeps down from the top right, like ツ. ン (n) has its short stroke on the left and a long stroke that sweeps up from the bottom left, like シ.'],
+      ['Which way does the long stroke of ツ go?', 'Down: it starts at the top right and sweeps down to the bottom left, as in ソ. The long strokes of シ and ン go the other way, up from the bottom left.'],
+      ['How do I tell ソ from ン in print?', 'Look at the short stroke. In ソ it stands almost upright at the top; in ン it lies almost flat on the left, and the long stroke rises from below it.'],
+      ['Is a small ッ the same as ツ?', 'No. A small ッ is not read tsu: it doubles the consonant that follows it, as in マッチ (matchi, match).'],
     ],
     related: ['/learn/katakana/', K('ku-ta-ke'), K('chi-vs-te')],
   }),
@@ -279,7 +282,7 @@ export const COMPARE = [
       ['How do I tell ク from ケ?', 'Look at the top right. In ク the top stroke turns down at a corner and carries on as the long stroke. In ケ the top line is flat and stops, and the long stroke starts separately from it.'],
       ['How many strokes do ク, タ and ケ have?', 'ク has two; タ and ケ have three each.'],
     ],
-    related: ['/learn/katakana/', K('shi-vs-tsu'), K('chi-vs-te')],
+    related: ['/learn/katakana/', K('shi-tsu-so-n'), K('chi-vs-te')],
   }),
   lookalike({
     path: K('chi-vs-te'),
@@ -298,6 +301,6 @@ export const COMPARE = [
       ['Is the top stroke of チ flat?', 'No, it slants down to the left. The top stroke of テ is flat, parallel to the line below it.'],
       ['Is チ read chi or ti?', 'Chi, in the Hepburn romaji Tomoling uses. The Kunrei-shiki system writes it ti; the sound is the same.'],
     ],
-    related: ['/learn/katakana/', K('shi-vs-tsu'), K('ku-ta-ke')],
+    related: ['/learn/katakana/', K('shi-tsu-so-n'), K('ku-ta-ke')],
   }),
 ];
