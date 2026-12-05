@@ -426,6 +426,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
   }, [deck, card, reverse, flipped, setLesson]);
 
   useEffect(() => { if (card) emit('card'); }, [turn, !!card]); // eslint-disable-line react-hooks/exhaustive-deps -- once per card shown, not per queue change
+  useEffect(() => () => emit('lesson-left'), []); // leaving mid-lesson ends Makoto's 18+ mood, with no reward
 
   // One nudge per card turn after 45 s with no answer or flip.
   const idled = useRef(-1);
@@ -438,7 +439,7 @@ function Study({ deck, font, reverse, toggleReverse, known, updateKnown, reading
   const answer = useCallback((ok) => {
     if (!card) return;
     updateKnown((s) => (ok ? s.add(card.id) : s.delete(card.id)));
-    emit(ok ? 'correct' : 'wrong', { cardId: card.id });
+    emit(ok ? 'correct' : 'wrong', { cardId: card.id, cleared: total - queue.length + 1 }); // cleared: right answers this session, this one included
     if (ok && queue.length === 1) emit('session-done', { total, misses: missed });
     if (ok && !deck.cards.every((c) => known.has(c.id)) && deck.cards.every((c) => c.id === card.id || known.has(c.id))) emit('chapter-learned');
     if (!ok) setMissed((m) => m + 1);

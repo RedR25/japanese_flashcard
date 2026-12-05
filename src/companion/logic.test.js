@@ -77,18 +77,56 @@ test('mature is gated by grant and tier', () => {
   for (const [ev, d] of evs) for (const p of draws(200, (r) => react(grant({ streak: 1 }), ev, d, r).pose)) assert.ok(!matureNames.includes(p));
 });
 
-test('tier 1 + grant: a one-off tier-1 mature pose, no mood', () => {
-  const r = react(grant({ tier: 1, streak: 1 }), 'correct', {}, () => 0);
-  assert.equal(tierOfPose(r.pose), 1);
-  assert.equal(r.mood, false);
-  assert.equal(r.priority, 4);
+test('tier 1 + grant: the mood starts too, promising nothing, and ends without a reward', () => {
+  const r = react(grant({ tier: 1, streak: 1 }), 'correct', { cleared: 20 }, () => 0);
+  assert.deepEqual([tierOfPose(r.pose), r.mood, r.priority], [1, true, 5]);
+  assert.ok(inLines(MOOD_LINES.open, r.line));
+  const end = react(grant({ tier: 1, mood: true }), 'session-done', { total: 20, misses: 2 }, () => 0);
+  assert.deepEqual([end.mood, end.special, matureNames.includes(end.pose)], [false, null, false]);
+});
+
+test('mature poses never come as a one-off: outside the mood only a starting right answer shows one', () => {
+  const evs = [['greet', { hour: 9 }], ['card', {}], ['ambient', {}], ['idle-long', {}], ['wrong', {}], ['session-done', { total: 30, misses: 0 }],
+    ['chapter-learned', {}], ['game-end', { score: 50, newBest: true }], ['chat-sending', {}], ['chat-reply', { tag: 'teacher_stand', length: 9 }], ['chat-error', {}], ['lesson-left', {}]];
+  for (const tier of [1, 2, 3, 4]) {
+    for (const [ev, d] of evs) for (const r of draws(100, (g) => react(grant({ tier }), ev, d, g))) assert.ok(!matureNames.includes(r.pose) && !r.mood, `${tier} ${ev} ${r.pose}`);
+    for (const r of draws(200, (g) => react(grant({ tier }), 'correct', { cleared: 30 }, g))) assert.equal(matureNames.includes(r.pose), r.mood, `${tier} correct ${r.pose}`);
+  }
+});
+
+test('lower tiers start the mood later into the lesson, and less often', () => {
+  for (const [tier, warmup] of [[1, 10], [2, 6], [3, 3], [4, 1]]) {
+    assert.equal(react(grant({ tier }), 'correct', { cleared: warmup - 1 }, () => 0).mood, false, `tier ${tier} too early`);
+    assert.equal(react(grant({ tier }), 'correct', { cleared: warmup }, () => 0).mood, true, `tier ${tier} warmed up`);
+  }
+  const starts = [1, 2, 3, 4].map((tier) => draws(2000, (g) => react(grant({ tier }), 'correct', { cleared: 30 }, g).mood).filter(Boolean).length);
+  assert.ok(starts.every((n, i) => i === 0 || n > starts[i - 1]), String(starts));
+});
+
+test('once on, the mood holds every pose mature until the lesson ends or is left', () => {
+  const during = [['card', {}], ['correct', {}], ['wrong', {}], ['idle-long', {}], ['ambient', {}], ['greet', { hour: 9 }], ['chat-sending', {}],
+    ['chat-reply', { tag: 'happy', length: 9 }], ['chat-error', {}]];
+  for (const tier of [1, 2, 3, 4]) {
+    const c = grant({ tier, mood: true, streak: 2 });
+    for (const [ev, d] of during) for (const r of draws(50, (g) => react(c, ev, d, g))) assert.ok(r.mood && matureNames.includes(r.pose), `${tier} ${ev} ${r.pose}`);
+    const left = react(c, 'lesson-left', {}, () => 0);
+    assert.deepEqual([left.mood, left.special, left.line, matureNames.includes(left.pose)], [false, null, null, false], `tier ${tier} left`);
+  }
+});
+
+test('tier 3 and up: the reward is either picture', () => {
+  for (const tier of [3, 4]) {
+    const got = new Set(draws(200, (g) => react(grant({ tier, mood: true }), 'session-done', { total: 20, misses: 1 }, g).special));
+    assert.deepEqual([...got].sort(), ['pinup_bent_over', 'pinup_cleavage'], `tier ${tier}`);
+  }
+  assert.deepEqual(new Set(draws(100, (g) => react(grant({ tier: 2, mood: true }), 'session-done', { total: 20, misses: 1 }, g).special)), new Set(['pinup_cleavage']));
 });
 
 test('answers and lesson ends outrank any reaction still showing; only the mood-start promise holds', () => {
   for (const [ev, d] of [['correct', {}], ['wrong', {}], ['session-done', { total: 5, misses: 1 }], ['chapter-learned', {}], ['game-end', { score: 3 }]]) {
     for (const p of draws(50, (r) => react(ctx({ missRun: 3 }), ev, d, r).priority)) assert.equal(p, 4, ev); // angry is 4
   }
-  assert.equal(react(grant({ tier: 2, streak: 1 }), 'correct', {}, () => 0).priority, 5);
+  assert.equal(react(grant({ tier: 2, streak: 1 }), 'correct', { cleared: 20 }, () => 0).priority, 5);
   assert.equal(react(ctx(), 'card', {}, () => 0).priority, 0);
 });
 
@@ -98,7 +136,7 @@ test('a chat reply never opens the mood, and in the mood gets no tease line', ()
 });
 
 test('tier 2 + grant: mood starts on correct', () => {
-  const r = react(grant({ tier: 2, streak: 1 }), 'correct', {}, () => 0);
+  const r = react(grant({ tier: 2, streak: 1 }), 'correct', { cleared: 20 }, () => 0);
   assert.equal(r.mood, true);
   assert.ok(inLines(MOOD_LINES.start, r.line));
   assert.deepEqual([r.priority, r.ms, r.pop], [5, 6500, true]);

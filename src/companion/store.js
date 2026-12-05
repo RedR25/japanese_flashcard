@@ -70,6 +70,7 @@ export function emit(event, data) {
   const patch = { streak, missRun, mood: r.mood, affection: addAffection(state.affection, r.gain) };
   // A deck's last card can end the session and the chapter at once: the first reward (the kept promise) stays.
   if (r.special && !state.special) Object.assign(patch, { special: r.special, specialLine: r.line });
+  if (state.mood && !r.mood) showing = 0; // the mood is over: nothing from it stays on screen
   if (r.priority >= showing) { // so the next card (idle, 0) doesn't cut off the "correct" reaction still showing
     clearTimeout(timer);
     showing = r.priority;

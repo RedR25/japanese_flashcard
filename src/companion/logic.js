@@ -43,6 +43,7 @@ export const LINES = {
 // Her 18+ mood: opens with a promise, teases while it lasts, keeps the promise at the lesson's end. Suggestive, never explicit.
 export const MOOD_LINES = {
   start: [L('このレッスンを最後までやったら…特別なもの、見せてあげる。', '把这课学完的话……我就给你看点特别的。', 'Finish this lesson… and I will show you something special.'), L('今日は特別な先生でいてあげる。最後までついてきてね。', '今天我就当你的特别老师。要跟到最后哦。', 'Today I am your special teacher. Stay with me to the end.'), L('ねえ、最後まで頑張れたら…ご褒美、あげようか？', '呐，如果你能坚持到最后……要不要给你奖励？', 'Hey, if you make it to the end… shall I give you a reward?'), L('よく頑張ってるね。…ご褒美、あげちゃおうかな。', '你一直很努力呢。……要不要给你点奖励。', 'You have been doing so well. …Let me reward you.'), L('頑張ったから…ちょっとだけ、特別な私を見せてあげる。', '你这么努力……我就给你看看特别的我吧。', 'You worked hard… so let me show you a special side of me.')],
+  open: [L('今日は特別授業よ。最後までついてきてね。', '今天是特别课哦。要跟到最后。', 'Today is a special class. Stay with me to the end.'), L('ふふ、今日はいつもと違う先生でいてあげる。', '呵呵，今天我就当个和平时不一样的老师。', 'Hehe, today I will be a different kind of teacher.')], // tier 1: nothing to promise yet
   tease: [L('その調子。ご褒美が近づいてるよ。', '就这样。奖励越来越近了哦。', 'That is it. Your reward is getting closer.'), L('もう少しで…見せてあげる。', '再一点点……我就给你看。', 'Just a little more… and I will show you.'), L('いい子。最後まで目を離さないでね。', '乖。到最后都别移开视线哦。', 'Good. Do not take your eyes off me until the end.')],
   end: [L('約束どおり…これはあなただけのものよ。', '说好的……这只属于你哦。', 'As promised… this is just for you.'), L('ちゃんとついてきたね。約束のご褒美よ。', '你一直跟到了最后。这是说好的奖励。', 'You stayed with me to the end. Here is the reward I promised.'), L('最後まで来たね。…また次も、見たい？', '你坚持到最后了。……下次还想看吗？', 'You made it to the end. …Want to see more next time?')],
   reward: [L('よく頑張ったね。ご褒美、じっくり見て。', '你很努力了。好好看看你的奖励吧。', 'You worked so hard. Take a good look at your reward.'), L('完璧だったね。…これは特別よ。', '太完美了。……这是特别的哦。', 'That was perfect. …This one is special.')],
@@ -69,7 +70,8 @@ export const MOOD_REST = 'teacher_stand'; // resting pose while the mood lasts (
 const PRIORITY = { angry: 4, cheering: 3, surprised: 3, happy: 2, laughing: 2, disappointed: 2, confused: 2, embarrassed: 2, talking: 1, thinking: 1, idle: 0 };
 const prio = (pose) => PRIORITY[pose] ?? 2; // mature poses count as 2
 const MILESTONES = [5, 10, 20];
-const SWITCH_P = [0, 0.04, 0.08, 0.14, 0.22];
+const SWITCH_P = [0, 0.04, 0.08, 0.14, 0.22]; // per right answer, once warmed up
+const WARMUP = [0, 10, 6, 3, 1]; // right answers into the lesson before the mood may start (chapters are ~20 cards)
 const pick = (arr, rand) => arr[Math.floor(rand() * arr.length)];
 // [[pose, weight], ...]: skip the pose just shown (unless it's the only one), then draw by weight
 const wpick = (list, last, rand) => {
@@ -91,7 +93,7 @@ export function parseTag(text, allowed) {
 const CALM = new Set(['happy', 'laughing', 'cheering', 'talking']);
 const LESSON_END = new Set(['session-done', 'chapter-learned', 'game-end']);
 const STRICT = new Set(['wrong', 'idle-long', 'chat-sending', 'chat-error']); // she turns stern in the mood
-const QUIET = new Set(['card', 'ambient', 'chat-sending', 'chat-reply', 'chat-error']); // no line from the pose tables
+const QUIET = new Set(['card', 'ambient', 'chat-sending', 'chat-reply', 'chat-error', 'lesson-left']); // no line from the pose tables
 const TEASE_P = 0.35;
 // What she says follows what happened, not the pose she strikes: pose lines were each written for one moment
 // ("talking" says hello, "embarrassed" owns her own slip), so these events speak only from the tables that fit them.
@@ -154,27 +156,31 @@ export function react(ctx, event, data = {}, rand = Math.random) {
   const strict = MATURE.filter((m) => m.tier === 1).map((m) => [m.pose, 1]);
   const end = LESSON_END.has(event);
 
-  let pose = event === 'chat-reply' ? (allowedTags(ctx).includes(data.tag) ? data.tag : 'talking') : wpick(pool(event, ctx, data, milestone, ctx.comeback), last, rand);
+  // Mature poses live only inside the mood: outside it a mature chat tag shows as a casual pose.
+  let pose = event === 'chat-reply' ? (POSES.includes(data.tag) ? data.tag : 'talking') : wpick(pool(event, ctx, data, milestone, ctx.comeback), last, rand);
   const positive = event === 'chat-reply' ? CALM.has(pose) : event === 'game-end' ? !!data.newBest : ['greet', 'correct', 'session-done', 'chapter-learned'].includes(event);
   let line = null, special = null, mood = false, started = false;
 
-  if (ctx.mood && rewards.length) {
-    if (end) { // the promise kept
-      special = pick(rewards, rand).name;
-      line = pick(MOOD_LINES.end, rand);
-      pose = wpick(flirty, last, rand);
-    } else {
+  if (ctx.mood && unlocked.length) {
+    if (end) {
+      if (rewards.length) { // the promise kept
+        special = pick(rewards, rand).name;
+        line = pick(MOOD_LINES.end, rand);
+        pose = wpick(flirty, last, rand);
+      } // tier 1 promised nothing: the lesson just ends as usual
+    } else if (event !== 'lesson-left') { // left before the end: no reward, back to normal
       mood = true;
       if (event === 'card') pose = MOOD_REST;
       else if (event === 'chat-reply' && unlocked.some((m) => m.pose === data.tag)) pose = data.tag;
       else pose = wpick(STRICT.has(event) ? strict : flirty, last, rand);
-      if (positive && !QUIET.has(event) && rand() < TEASE_P) line = pick(MOOD_LINES.tease, rand); // a chat reply already speaks
+      if (rewards.length && positive && !QUIET.has(event) && rand() < TEASE_P) line = pick(MOOD_LINES.tease, rand); // a chat reply already speaks
     }
-  } else if (positive && unlocked.length && rand() < SWITCH_P[tier]) {
-    // intended: she may switch into a mature pose by herself, even over the pose the chat LLM tagged
+  } else if (event === 'correct' && unlocked.length && (data.cleared ?? 0) >= WARMUP[tier] && rand() < SWITCH_P[tier]) {
+    // 18+ never comes as a one-off: it starts on a right answer ("you've been doing so well" needs one) and holds
+    // until the lesson ends. Lower tiers wait longer into the lesson and start it less often.
     pose = wpick(flirty, last, rand);
-    // tier 1 has no reward yet: one-off pose. Only a right answer opens the mood: "you've been doing so well" needs one.
-    if (rewards.length && event === 'correct') { mood = started = true; line = pick(MOOD_LINES.start, rand); }
+    mood = started = true;
+    line = pick(rewards.length ? MOOD_LINES.start : MOOD_LINES.open, rand); // tier 1 has no reward to promise
   }
   if ((perfect || event === 'chapter-learned') && !special && rewards.length) {
     special = pick(rewards, rand).name;
