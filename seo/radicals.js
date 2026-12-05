@@ -164,7 +164,7 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
     access: 'free', lang: 'zh-Hans', inLanguage: ['en', 'zh-Hans', 'vi'], type: 'Reference page', updated: UPDATED,
     name: `${g} (${pinyin}), the ${meanings[0]} radical`,
     title: `${alt ? `${g}/${alt}` : g} Radical (${pinyin}): Meaning, Hán Việt & Examples | Tomoling`,
-    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters${n ? ` and ${n} HSK 1 ${n === 1 ? 'word that uses' : 'words that use'} them` : ' with pinyin and meaning'}.`,
+    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters${n ? ` and ${n} HSK 1 ${n === 1 ? 'word that uses' : 'words that use'} it or them` : ' with pinyin and meaning'}.`,
     h1: `${g} (${pinyin}): the ${meanings[0]} radical`,
     intro: [
       [lede, alt && formText(g, alt, FORMS[g]), NOTES[g]].filter(Boolean).join(' '),
@@ -195,7 +195,7 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
           cols: [{ label: 'Word', lang: 'zh-Hans' }, { label: 'Pinyin' }, { label: 'English' }, { label: 'Vietnamese', lang: 'vi' }],
           rows: words.slice(0, MAX_WORDS).map((x) => [x.zh, x.pinyin, x.en, x.vi]),
         },
-        note: `${n > MAX_WORDS ? `The first ${MAX_WORDS} of ${n} words` : 'Words'} in the [HSK 1 vocabulary](${HSK1}) that contain ${or([self.length > 1 ? self.join(', ') : `${g} itself`, 'one of the characters above'])}, in list order.`,
+        note: `${n > MAX_WORDS ? `The first ${MAX_WORDS} of ${n} words` : n === 1 ? 'A word' : 'Words'} in the [HSK 1 vocabulary](${HSK1}) that ${n === 1 ? 'contains' : 'contain'} ${or([self.length > 1 ? self.join(', ') : `${g} itself`, 'one of the characters above'])}${n > 1 ? ', in list order' : ''}.`,
       },
     ].filter(Boolean),
     faq: [
@@ -205,7 +205,7 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
         ? [`How is ${g} written inside a character?`, formText(g, alt, FORMS[g], gloss)]
         : [`How many strokes does ${g} have?`, `${g} has ${strokes} strokes. It is number ${kangxi} of the 214 Kangxi radicals, which are ordered by stroke count.`],
     ],
-    teaches: `The Chinese radical ${g} (${pinyin}, ${sense}): its meaning, Hán Việt name, and the characters${n ? ' and HSK 1 words' : ''} that contain it`,
+    teaches: `The Chinese radical ${g} (${pinyin}, ${sense}): its meaning, Hán Việt name, and its example characters${n ? ' and some HSK 1 words' : ''} that contain it`,
     related: [...related, HSK1],
     ld: [{
       '@type': 'DefinedTerm', '@id': `${SITE}${path}#term`, name: g, alternateName: [alt, pinyin, hv].filter(Boolean), description: lede,
