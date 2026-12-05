@@ -6,7 +6,7 @@ import { RADICALS } from '../src/data/radicals.js';
 import { ABOUT, INDEX, ORG, PAGES } from './pages.js';
 import { EXTRA } from './extra.js';
 import { COMPARE } from './compare.js';
-import { FORMS, GLOSS, KANGXI, RADICAL_PAGES, wordsWith } from './radicals.js';
+import { FORMS, GLOSS, KANGXI, RADICAL_PAGES } from './radicals.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
@@ -79,15 +79,20 @@ test('radical reference data: Kangxi order, stroke counts, a gloss for every exa
   for (const r of RADICALS.filter((x) => x.glyphAlt)) assert.ok([...FORMS[r.glyph][1]].every((c) => r.examples.includes(c)), r.glyph);
 });
 
-test('a radical gets a page only with at least 3 HSK 1 words, and every page has its own slug', () => {
+test('every radical has a page with its own slug, and a word section only when HSK 1 words contain it', () => {
+  assert.equal(RADICAL_PAGES.length, RADICALS.length);
   const slugs = RADICAL_PAGES.map((p) => p.path.split('/').at(-2));
   assert.equal(new Set(slugs).size, slugs.length, 'duplicate slug');
   for (const p of RADICAL_PAGES) {
-    assert.ok(p.words.length >= 3, `${p.path}: ${p.words.length} HSK 1 words`);
-    assert.equal(p.sections.find((s) => s.id === 'hsk-1-words').table.rows.length, Math.min(12, p.words.length), p.path);
+    const words = p.sections.find((s) => s.id === 'hsk-1-words');
+    if (p.words.length) assert.equal(words?.table.rows.length, Math.min(12, p.words.length), p.path);
+    else {
+      assert.equal(words, undefined, p.path);
+      // With no word section, no copy may mention HSK 1 words (the link to the HSK 1 list under Related pages aside).
+      const copy = [p.description, p.teaches, ...p.intro, ...p.faq.flat(), ...p.sections.map((s) => s.note ?? '')].join('\n');
+      assert.doesNotMatch(copy, /HSK/, p.path);
+    }
   }
-  const paged = new Set(RADICAL_PAGES.map((p) => p.glyph));
-  for (const r of RADICALS.filter((x) => !paged.has(x.glyph))) assert.ok(wordsWith(r).length < 3, `${r.glyph} has ${wordsWith(r).length} words but no page`);
 });
 
 test('links in the copy point at learn pages', () => {

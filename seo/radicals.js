@@ -1,7 +1,7 @@
 // One page per Chinese radical, for searches such as "人 radical meaning" or "bộ nhân". A radical's forms, pinyin, Hán
 // Việt name and Vietnamese come from the radicals deck, and its words from the HSK 1 list; the Kangxi numbers, stroke
-// counts, glosses of the example characters and the notes are written by hand below. Only a radical that at least
-// MIN_WORDS HSK 1 words use gets a page, so none is thin.
+// counts, glosses of the example characters and the notes are written by hand below. Every radical gets a page; a
+// radical that no HSK 1 word contains simply has no word section, and its copy never mentions HSK 1 words.
 import { RADICALS, RADICAL_WORDS } from '../src/data/radicals.js';
 import hsk1 from '../src/data/range/hsk1.js';
 import { SITE } from './pages.js';
@@ -9,7 +9,6 @@ import { SITE } from './pages.js';
 const UPDATED = '2026-12-06';
 const PARENT = '/learn/chinese-radicals/';
 const HSK1 = '/learn/hsk-1-vocabulary/';
-const MIN_WORDS = 3;
 const MAX_WORDS = 12; // rows in a page's HSK 1 table
 const WORDS = hsk1.flatMap((c) => c.words);
 const and = (xs) => new Intl.ListFormat('en-GB').format(xs);
@@ -96,25 +95,30 @@ const NOTES = {
   刀: 'In Chinese, 刂 is called 立刀旁 (lì dāo páng), “standing knife side”.',
   口: '口 is smaller than 囗, the enclosure radical, which goes around the rest of a character, as in 国.',
   囗: '囗 is larger than 口 (mouth) and goes around the rest of the character; in Chinese it is called 国字框 (guó zì kuàng).',
+  大: 'With a dot added, 大 becomes 太 (tài, too) or 犬 (quǎn, dog): the dot of 太 sits at the bottom, and that of 犬 at the top right.',
   土: 'Do not confuse 土 with 士 (shì, scholar): in 土 the bottom stroke is the longer one.',
   宀: 'In Chinese, 宀 is called 宝盖头 (bǎo gài tóu).',
   广: 'On its own, 广 is also the simplified form of 廣 (guǎng, wide).',
   彳: 'In Chinese, 彳 is called 双人旁 (shuāng rén páng), “double person side”.',
-  心: 'In Chinese, 忄 is called 竖心旁 (shù xīn páng), “upright heart side”.',
-  手: 'In Chinese, 扌 is called 提手旁 (tí shǒu páng).',
+  心: 'In Chinese, 忄 is called 竖心旁 (shù xīn páng), “upright heart side”; at the bottom of 想 and 忘 the radical keeps its full form, 心.',
+  手: 'In Chinese, 扌 is called 提手旁 (tí shǒu páng); at the bottom of 拿 the radical keeps its full form, 手.',
   攴: 'In Chinese, 攵 is called 反文旁 (fǎn wén páng).',
   日: 'Do not confuse 日 with 曰 (yuē, to say), which is wider and flatter.',
+  木: 'Two 木 make 林 (lín, woods), and three make 森 (sēn, forest).',
   水: '氵 is called “three dots of water” (三点水, sān diǎn shuǐ).',
   火: 'In Chinese, 灬 is called 四点底 (sì diǎn dǐ), “four dots at the bottom”.',
   犬: 'In Chinese, 犭 is called 反犬旁 (fǎn quǎn páng).',
   玉: 'As 王 it looks the same as the character 王 (wáng, king).',
+  目: 'Do not confuse 目 with 日 (rì, sun): 目 is taller, with two short strokes inside instead of one.',
   疒: 'In Chinese, 疒 is called 病字旁 (bìng zì páng).',
+  禾: '禾 looks like 木 (mù, tree) with a short extra slanting stroke on top.',
   竹: 'In Chinese, ⺮ is called 竹字头 (zhú zì tóu).',
   糸: 'In Chinese, 纟 is called 绞丝旁 (jiǎo sī páng).',
-  肉: 'Written 月, it looks the same as 月 (yuè, moon), which is a different radical.',
+  肉: 'Written 月, it looks the same as 月 (yuè, moon), a different radical; in characters for parts of the body, such as 肚 (belly) and 脸 (face), the 月 is the meat radical.',
   艸: 'In Chinese, 艹 is called 草字头 (cǎo zì tóu).',
   衣: 'Do not confuse 衤 with 礻, the form 示 takes in characters such as 礼 (lǐ): 衤 has one stroke more.',
   言: 'In Chinese, 讠 is called 言字旁 (yán zì páng).',
+  足: 'In Chinese, ⻊ is called 足字旁 (zú zì páng).',
   辵: 'In Chinese, 辶 is called 走之 (zǒu zhī).',
   邑: 'On the right of a character, 阝 is the city radical; on the left, it is the mound radical, 阜.',
   金: 'In Chinese, 钅 is called 金字旁 (jīn zì páng).',
@@ -131,7 +135,7 @@ const SENSE = { 辵: 'walking', 食: 'food and eating' };
 // word could match them anyway; and 月 on its own is the moon radical, which only looks like the meat radical's 月.
 const ALONE = new Set([...'王贝车门页马鱼鸟']);
 // HSK 1 words with the radical, its stand-alone other form or one of its example characters (each of which contains it).
-export const wordsWith = (r) => {
+const wordsWith = (r) => {
   const keys = [r.glyph, ...(ALONE.has(r.glyphAlt) ? [r.glyphAlt] : []), ...r.examples];
   return WORDS.filter((w) => keys.some((k) => w.zh.includes(k)));
 };
@@ -150,17 +154,18 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
   const sense = SENSE[g] ?? meanings.join(' or ');
   const both = alt ? `${g} or ${alt}` : g;
   const lede = `${g} is the Chinese radical for ${sense}, read ${pinyin}; its Hán Việt name is ${hv} (Vietnamese: ${vi}).`;
-  const shown = words.length > MAX_WORDS ? `${MAX_WORDS} of the ${words.length}` : `the ${words.length}`;
+  const n = words.length;
+  const shown = n > MAX_WORDS ? `${MAX_WORDS} of the ${n} words` : n === 1 ? 'the one word' : `the ${n} words`;
   return {
     path, parent: PARENT, glyph: g, words: words.map((x) => x.zh),
     access: 'free', lang: 'zh-Hans', inLanguage: ['en', 'zh-Hans', 'vi'], type: 'Reference page', updated: UPDATED,
     name: `${g} (${pinyin}), the ${meanings[0]} radical`,
     title: `${alt ? `${g}/${alt}` : g} Radical (${pinyin}): Meaning, Hán Việt & Examples | Tomoling`,
-    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters and the ${words.length} HSK 1 words that use it.`,
+    description: `${g} radical meaning ${sense}: pinyin ${pinyin}, Hán Việt ${hv} (${vi}), ${alt ? `its other form ${alt}, ` : ''}example characters${n ? ` and ${n === 1 ? 'the one HSK 1 word' : `the ${n} HSK 1 words`} with it` : ' with pinyin and meaning'}.`,
     h1: `${g} (${pinyin}): the ${meanings[0]} radical`,
     intro: [
       [lede, alt && formText(g, alt, FORMS[g]), NOTES[g]].filter(Boolean).join(' '),
-      `It is one of the [${RADICALS.length} common Chinese radicals](${PARENT}) in Tomoling’s free radicals deck. Below are its facts, ${examples.length} characters that contain it, and ${shown} words in the [HSK 1 vocabulary](${HSK1}) that use it.`,
+      `It is one of the [${RADICALS.length} common Chinese radicals](${PARENT}) in Tomoling’s free radicals deck. Below are its facts${n ? `, ${examples.length} characters that contain it, and ${shown} with it in the [HSK 1 vocabulary](${HSK1})` : ` and ${examples.length} characters that contain it`}.`,
     ],
     cta: [['Study the radicals free in Tomoling', '/#/d/radicals']],
     sections: [
@@ -180,16 +185,16 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
           rows: examples.map((c) => [c, ...GLOSS[c]]),
         },
       },
-      {
+      n && {
         id: 'hsk-1-words', h2: `HSK 1 words with ${both}`,
         table: {
           caption: `HSK 1 words with ${both}`,
           cols: [{ label: 'Word', lang: 'zh-Hans' }, { label: 'Pinyin' }, { label: 'English' }, { label: 'Vietnamese', lang: 'vi' }],
           rows: words.slice(0, MAX_WORDS).map((x) => [x.zh, x.pinyin, x.en, x.vi]),
         },
-        note: `${words.length > MAX_WORDS ? `The first ${MAX_WORDS} of the ${words.length}` : `All ${words.length}`} words in the [HSK 1 vocabulary](${HSK1}) that contain ${or([g, ...(ALONE.has(alt) ? [alt] : []), 'one of the characters above'])}, in list order.`,
+        note: `${n > MAX_WORDS ? `The first ${MAX_WORDS} of the ${n} words` : n === 1 ? 'The only word' : n === 2 ? 'Both words' : `All ${n} words`} in the [HSK 1 vocabulary](${HSK1}) with ${or([g, ...(ALONE.has(alt) ? [alt] : []), 'one of the characters above'])}${n > 1 ? ', in list order' : ''}.`,
       },
-    ],
+    ].filter(Boolean),
     faq: [
       [`What does the ${g} radical mean?`, `${g} means ${sense}. Characters that contain it include ${and(examples.map(gloss))}.`],
       [`What is ${g} called in Vietnamese?`, `Its Hán Việt name is ${hv}, so in Vietnamese it is called bộ ${hv}. Its meaning in Vietnamese is ${vi}.`],
@@ -197,7 +202,7 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
         ? [`How is ${g} written inside a character?`, formText(g, alt, FORMS[g], gloss)]
         : [`How many strokes does ${g} have?`, `${g} has ${strokes} strokes. It is number ${kangxi} of the 214 Kangxi radicals, which are ordered by stroke count.`],
     ],
-    teaches: `The Chinese radical ${g} (${pinyin}, ${sense}): its meaning, Hán Việt name, and the characters and HSK 1 words that contain it`,
+    teaches: `The Chinese radical ${g} (${pinyin}, ${sense}): its meaning, Hán Việt name, and the characters${n ? ' and HSK 1 words' : ''} that contain it`,
     related: [...related, HSK1],
     ld: [{
       '@type': 'DefinedTerm', '@id': `${SITE}${path}#term`, name: g, alternateName: [alt, pinyin, hv].filter(Boolean), description: lede,
@@ -208,9 +213,10 @@ const radical = ({ r: { glyph: g, glyphAlt: alt, examples }, w: { hv, pinyin, en
 };
 
 // Slug: the first English meaning without its parenthetical ("city (right side)" → city, "silk thread" → silk-thread).
-const QUALIFY = RADICALS.map((r, i) => ({ r, w: RADICAL_WORDS[i], words: wordsWith(r) }))
-  .filter((x) => x.words.length >= MIN_WORDS)
-  .map((x) => ({ ...x, path: `${PARENT}${x.w.en.replace(/ \(.*?\)/g, '').split(', ')[0].toLowerCase().replaceAll(' ', '-')}/` }));
+const ALL = RADICALS.map((r, i) => {
+  const w = RADICAL_WORDS[i];
+  return { r, w, words: wordsWith(r), path: `${PARENT}${w.en.replace(/ \(.*?\)/g, '').split(', ')[0].toLowerCase().replaceAll(' ', '-')}/` };
+});
 
 // Each page links to its neighbours in Kangxi order, so the chain can be walked end to end.
-export const RADICAL_PAGES = QUALIFY.map((x, i) => radical(x, [QUALIFY[i - 1], QUALIFY[i + 1]].filter(Boolean).map((y) => y.path)));
+export const RADICAL_PAGES = ALL.map((x, i) => radical(x, [ALL[i - 1], ALL[i + 1]].filter(Boolean).map((y) => y.path)));
