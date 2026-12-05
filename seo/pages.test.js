@@ -67,6 +67,8 @@ test('ABOUT.facts states the real counts', () => {
   const n = (id) => DECKS.find((d) => d.id === id).cards.length;
   for (const want of [`Hiragana: ${n('hiragana')} cards`, `Katakana: ${n('katakana')} cards`, `Kana mix: ${n('kana-mixed')} cards`,
     `${RADICALS.length} common Chinese radicals`, `JLPT N5: 668 words`, `HSK 1: 300 words`]) assert.ok(facts.includes(want), want);
+  const access = ABOUT.facts.find((f) => f.startsWith('Access:'));
+  assert.ok(access.includes('kana mix') && access.includes('without an account'), access);
 });
 
 test('index.html JSON-LD marks the app free and never says invite-only', () => {

@@ -217,6 +217,6 @@ export const ABOUT = {
     `Radicals: ${RADICALS.length} common Chinese radicals.`,
     ...['jlpt-n5-vocabulary', 'hsk-1-vocabulary'].map((slug) => { const p = PAGES.find((x) => x.slug === slug); return `${p.nav}: ${p.total} words in ${p.sections.length} chapters.`; }),
     `Word lists: ${PAGES.filter((p) => p.source).map(({ source: s }) => `${s.name}${s.license ? ` (${s.license[0]})` : ''}`).join('; ')}.`,
-    `Access: ${PAGES.filter((p) => p.access === 'free').map((p) => p.nav).join(', ')} can be studied free without an account; vocabulary, the games and synced progress need a free Google account approved by an admin. No paid plans.`,
+    `Access: the hiragana, katakana, kana mix and ${RADICALS.length}-radical decks can be studied free without an account; the JLPT N5 and HSK 1 vocabulary decks, both games and synced progress need a free Google account approved by an admin. There are no paid plans.`,
   ],
 };
