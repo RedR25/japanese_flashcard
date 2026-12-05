@@ -7,6 +7,9 @@ import { ABOUT, INDEX, ORG, PAGES } from './pages.js';
 import { EXTRA } from './extra.js';
 import { COMPARE } from './compare.js';
 import { FORMS, GLOSS, KANGXI, RADICAL_PAGES } from './radicals.js';
+import { TOPIC_PAGES } from './topics.js';
+import n5 from '../src/data/range/n5.js';
+import hsk1 from '../src/data/range/hsk1.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
@@ -123,7 +126,46 @@ test('every radical has a page with its own slug, and a word section only when H
 test('links in the copy point at learn pages', () => {
   for (const p of LEARN) {
     const copy = [...p.intro, ...p.faq.flat(), ...p.sections.map((s) => s.note ?? '')].join('\n');
-    for (const [, to] of copy.matchAll(/\]\((\/learn\/[^)]*)\)/g)) assert.ok(BY_PATH.has(to), `${p.path} → ${to}`);
+    for (const [, to] of copy.matchAll(/\]\((\/learn\/[^)]*)\)/g)) {
+      // A #fragment must name a section of its page, such as a word list's #chapter-3.
+      const [path, id] = to.split('#');
+      assert.ok(BY_PATH.has(path) && (id === undefined || BY_PATH.get(path).sections.some((s) => s.id === id)), `${p.path} → ${to}`);
+    }
+  }
+});
+
+test('topic page slugs never move, and each names a chapter of its list', () => {
+  const chapters = { 'jlpt-n5-vocabulary': n5, 'hsk-1-vocabulary': hsk1 };
+  assert.deepEqual(TOPIC_PAGES.map((p) => [p.path, p.chapter]), [
+    ...[['numbers', 'Numbers'], ['counting', 'Counting things'], ['days-and-dates', 'Days & dates'], ['weeks-months-years', 'Weeks, months & years'],
+      ['family', 'Family'], ['weather-and-seasons', 'Weather & seasons'], ['body-and-health', 'Body & health'], ['food', 'Food'],
+      ['colors-and-shapes', 'Colors & shapes'], ['transport-and-travel', 'Transport & travel']].map(([s, t]) => [`/learn/jlpt-n5-vocabulary/${s}/`, t]),
+    ...[['numbers', 'Numbers & counting'], ['family', 'Family & home'], ['days-and-dates', 'Days & dates'], ['food-and-drink', 'Food & drink']]
+      .map(([s, t]) => [`/learn/hsk-1-vocabulary/${s}/`, t]),
+  ], 'topic page URLs are indexed: a changed slug needs a redirect from the old URL');
+  for (const p of TOPIC_PAGES) {
+    const list = p.parent.split('/').at(-2);
+    assert.ok(chapters[list].some((c) => c.title === p.chapter), `${p.path}: no chapter titled "${p.chapter}" in ${list}`);
+  }
+});
+
+test('a topic page’s table is its chapter’s words, in data order', () => {
+  // Written out here rather than read off the parent page, so the check doesn't share the page's own mapping.
+  const lists = { 'jlpt-n5-vocabulary': [n5, (w) => [w.ja, w.kana, w.en, w.vi]], 'hsk-1-vocabulary': [hsk1, (w) => [w.zh, w.pinyin, w.en, w.vi]] };
+  for (const p of TOPIC_PAGES) {
+    const [chapters, row] = lists[p.parent.split('/').at(-2)];
+    const { words } = chapters.find((c) => c.title === p.chapter);
+    assert.equal(p.sections.length, 1, p.path);
+    assert.deepEqual(p.sections[0].table.rows, words.map(row), p.path);
+    assert.ok(p.description.includes(`${words.length} `), `${p.path}: description lacks the word count`);
+  }
+});
+
+test('topic pages in both languages point at each other', () => {
+  for (const [ja, zh] of [['numbers', 'numbers'], ['family', 'family'], ['days-and-dates', 'days-and-dates'], ['food', 'food-and-drink']]) {
+    const [a, b] = [`/learn/jlpt-n5-vocabulary/${ja}/`, `/learn/hsk-1-vocabulary/${zh}/`];
+    assert.ok(BY_PATH.get(a).related.includes(b), `${a} → ${b}`);
+    assert.ok(BY_PATH.get(b).related.includes(a), `${b} → ${a}`);
   }
 });
 

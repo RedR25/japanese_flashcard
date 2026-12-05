@@ -9,5 +9,6 @@
 // this file, so pages.js never has to and there's no import cycle.
 import { COMPARE } from './compare.js';
 import { RADICAL_PAGES } from './radicals.js';
+import { TOPIC_PAGES } from './topics.js';
 
-export const EXTRA = [...COMPARE, ...RADICAL_PAGES];
+export const EXTRA = [...COMPARE, ...RADICAL_PAGES, ...TOPIC_PAGES];
