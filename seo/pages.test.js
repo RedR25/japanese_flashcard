@@ -79,6 +79,27 @@ test('radical reference data: Kangxi order, stroke counts, a gloss for every exa
   for (const r of RADICALS.filter((x) => x.glyphAlt)) assert.ok([...FORMS[r.glyph][1]].every((c) => r.examples.includes(c)), r.glyph);
 });
 
+test('radical page slugs never move', () => {
+  assert.deepEqual(RADICAL_PAGES.map((p) => p.path.split('/').at(-2)), `person knife strength mouth enclosure earth big woman roof mountain
+    cloth shelter step heart hand tap sun tree water fire ox dog jade field sickness eye stone grain bamboo rice silk-thread meat grass insect
+    clothing speech shell foot vehicle walk city metal gate mound rain head eat horse fish bird`.split(/\s+/),
+  'radical page URLs are indexed: a changed slug (say, from editing a deck meaning) needs a redirect from the old URL');
+});
+
+test('radical pages list only words with the radical, a stand-alone other form or an example character', () => {
+  // Written out here rather than imported, so the check doesn't share wordsWith's logic. Bound forms (亻, 氵…) can't stand
+  // alone, and 月 on its own is the moon radical, so neither is a match key.
+  const alone = new Set([...'王贝车门页马鱼鸟']);
+  for (const p of RADICAL_PAGES) {
+    const r = RADICALS.find((x) => x.glyph === p.glyph);
+    const keys = [r.glyph, ...(alone.has(r.glyphAlt) ? [r.glyphAlt] : []), ...r.examples];
+    for (const w of p.words) assert.ok(keys.some((k) => w.includes(k)), `${p.path}: ${w}`);
+  }
+  assert.deepEqual(RADICAL_PAGES.find((p) => p.glyph === '肉').words, [], '月 alone is the moon radical, not the meat radical');
+  const person = RADICAL_PAGES.find((p) => p.glyph === '人');
+  for (const w of person.words) assert.ok([...'人他你休体'].some((k) => w.includes(k)), `人: ${w} is matched only via 亻`);
+});
+
 test('every radical has a page with its own slug, and a word section only when HSK 1 words contain it', () => {
   assert.equal(RADICAL_PAGES.length, RADICALS.length);
   const slugs = RADICAL_PAGES.map((p) => p.path.split('/').at(-2));
