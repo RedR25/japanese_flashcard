@@ -19,6 +19,9 @@ async function landing(root) {
   const vite = await createServer({
     root, configFile: false, logLevel: 'error', appType: 'custom', plugins: [react()], cacheDir: 'node_modules/.vite-seo', // not dev's cache
     server: { middlewareMode: true, hmr: false }, optimizeDeps: { noDiscovery: true, include: [] },
+    // Vite's native realpath upper-cases a Windows drive letter that Node's loader keeps as the cwd spelled it (c:), so
+    // the app's React and this file's react-dom/server would be two copies and every hook would throw.
+    resolve: { preserveSymlinks: true },
   });
   try {
     const { default: Landing } = await vite.ssrLoadModule('/src/Landing.jsx');
