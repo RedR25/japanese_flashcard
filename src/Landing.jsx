@@ -1,4 +1,5 @@
-import { ArrowRight, Cloud, Crosshair, Layers, MousePointer2, Repeat } from 'lucide-react';
+import { ArrowRight, Cloud, Crosshair, Layers, Lock, MousePointer2, Repeat } from 'lucide-react';
+import Ad from './Ad';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
 import { VOCAB, learnedIn as wordsLearned, wordsIn } from './vocab';
 import { UserMenu } from './account';
@@ -93,12 +94,14 @@ export default function Landing({ known, account, openAuth: setAuth }) {
               {DECKS.filter((d) => d.lang === lang.id).map((d) => <DeckRow key={d.id} deck={d} learned={learnedIn(d, known)} />)}
               {VOCAB.filter((v) => v.lang === lang.id).map((v) => (
                 <DeckRow key={v.id} deck={v} href={`#/v/${v.id}`} title={`${v.levels.map((l) => l.title).join(' & ')} vocabulary`} glyph={v.emblem}
-                  blurb={`${wordsIn(v)} words, a chapter at a time`} learned={wordsLearned(v, known)} total={wordsIn(v)} />
+                  blurb={`${wordsIn(v)} words, a chapter at a time`} learned={wordsLearned(v, known)} total={wordsIn(v)} locked />
               ))}
             </div>
           </div>
         ))}
       </section>
+
+      <Ad className="mx-auto max-w-6xl px-4 pt-8 sm:px-6" />
 
       <section className="mx-auto grid max-w-6xl gap-4 px-4 pt-12 sm:px-6">
         <Game href="#/play" kicker="Typing game" title="Asteroid Shooter" tint="from-[#5b7cff]/20 to-[#a77bff]/10" accent="text-[#8ea2ff] [[data-mode=light]_&]:text-[#4a5fd6]"
@@ -134,8 +137,8 @@ export default function Landing({ known, account, openAuth: setAuth }) {
         </div>
         {!account.user && account.enabled && (
           <div className="mt-12 flex flex-col items-center gap-4 rounded-[28px] border border-fg/10 bg-gradient-to-b from-fg/[0.06] to-transparent px-6 py-12 text-center">
-            <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tomoling is invite-only</h3>
-            <p className="max-w-md text-muted">Request access with your Google account. Once the admin approves you, your progress syncs to every device.</p>
+            <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">The kana and radical decks are free</h3>
+            <p className="max-w-md text-muted">Request access with your Google account for JLPT N5 and HSK 1 vocabulary, both games, and progress that syncs to every device, with no ads. The admin approves each account.</p>
             <button onClick={() => setAuth('signup')} className="mt-2 rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Request access</button>
           </div>
         )}
@@ -180,8 +183,8 @@ function FanCard({ deck, learned }) {
   );
 }
 
-// A deck, or (with the overrides) a language's vocabulary.
-function DeckRow({ deck, learned, href = `#/d/${deck.id}`, title = deck.title, glyph = deck.native.slice(0, 2), blurb = deck.blurb, total = deck.cards.length }) {
+// A deck, or (with the overrides) a language's vocabulary. locked: members only (the landing is only shown to non-members).
+function DeckRow({ deck, learned, href = `#/d/${deck.id}`, title = deck.title, glyph = deck.native.slice(0, 2), blurb = deck.blurb, total = deck.cards.length, locked }) {
   const pct = Math.round((learned / total) * 100);
   return (
     <a href={href} className="group flex items-center gap-4 rounded-3xl border border-fg/10 bg-fg/[0.03] p-4 transition hover:border-fg/20 hover:bg-fg/[0.06]">
@@ -191,7 +194,9 @@ function DeckRow({ deck, learned, href = `#/d/${deck.id}`, title = deck.title, g
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
           <span className="font-semibold">{title}</span>
-          <ArrowRight size={16} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" />
+          {locked
+            ? <span className="flex shrink-0 items-center gap-1 text-xs text-muted"><Lock size={12} aria-hidden />Members</span>
+            : <ArrowRight size={16} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" />}
         </span>
         <span className="block truncate text-sm text-muted">{blurb}</span>
         <span className="mt-2 flex items-center gap-2 text-xs tabular-nums text-muted">
@@ -210,7 +215,7 @@ function Game({ href, kicker, title, tint, accent, art, children }) {
         <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${accent}`}>{kicker}</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
         <p className="mt-2 max-w-md text-muted">{children}</p>
-        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-on-fg">Play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
+        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-on-fg"><Lock size={14} aria-hidden />Members: play now<ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></span>
       </div>
       <div aria-hidden className="relative h-40 sm:w-72">{art}</div>
     </a>

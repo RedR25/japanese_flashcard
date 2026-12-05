@@ -348,14 +348,19 @@ app.put('/api/admin/llm', auth, admin, async (req, res) => {
   const entries = keys && typeof keys === 'object' && !Array.isArray(keys) ? Object.entries(keys) : null;
   if (Object.keys(rest).length || !entries || (provider === undefined && !entries.length) || (provider !== undefined && !Object.hasOwn(LLMS, provider))
     || !entries.every(([id, v]) => Object.hasOwn(LLMS, id) && validKey(v))) return res.status(400).json({ error: 'bad request' });
-  const sets = [...(provider ? [['llm', provider]] : []), ...entries.filter(([, v]) => v !== null).map(([id, v]) => [`${id}_key`, v])];
+  await saveSettings(Object.fromEntries([...(provider ? [['llm', provider]] : []), ...entries.map(([id, v]) => [`${id}_key`, v])]));
+  res.json(llmView(await readSettings()));
+});
+
+// Writes app_settings in one transaction: { key: value }, where null deletes the key.
+async function saveSettings(changes) {
   const client = await db.connect();
   try {
     await client.query('begin');
-    for (const [k, v] of sets) {
-      await client.query('insert into app_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()', [k, v]);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === null) await client.query('delete from app_settings where key = $1', [k]);
+      else await client.query('insert into app_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()', [k, v]);
     }
-    await client.query('delete from app_settings where key = any($1)', [entries.filter(([, v]) => v === null).map(([id]) => `${id}_key`)]);
     await client.query('commit');
   } catch (e) {
     await client.query('rollback');
@@ -363,7 +368,23 @@ app.put('/api/admin/llm', auth, admin, async (req, res) => {
   } finally {
     client.release();
   }
-  res.json(llmView(await readSettings()));
+}
+
+// Ad banners for visitors who aren't members: each slot holds the ad network's snippet (Adsterra), pasted by the admin.
+// Public on purpose: the browser runs it in a sandboxed frame (src/Ad.jsx). wide = 728×90, narrow = 320×50.
+const AD_SLOTS = ['wide', 'narrow'];
+const readAds = async () => {
+  const { rows } = await db.query('select key, value from app_settings where key = any($1)', [AD_SLOTS.map((s) => `ad_${s}`)]);
+  return Object.fromEntries(AD_SLOTS.map((s) => [s, rows.find((r) => r.key === `ad_${s}`)?.value ?? null]));
+};
+app.get('/api/ads', async (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(await readAds()));
+app.put('/api/admin/ads', auth, admin, async (req, res) => {
+  const entries = Object.entries(req.body ?? {});
+  if (!entries.length || !entries.every(([k, v]) => AD_SLOTS.includes(k) && (v === null || (typeof v === 'string' && v.trim() && v.length <= 10000)))) {
+    return res.status(400).json({ error: 'bad request' });
+  }
+  await saveSettings(Object.fromEntries(entries.map(([k, v]) => [`ad_${k}`, v])));
+  res.json(await readAds());
 });
 
 // Study helper chat. The keys and the system prompt (CHAT_SYSTEM_PROMPT) stay on the server; clients can't send a system message.

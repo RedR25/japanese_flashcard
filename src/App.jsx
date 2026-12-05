@@ -77,7 +77,8 @@ export default function App() {
   const range = route[0] === 'range';
   const settings = route[0] === 'settings';
   const vocab = route[0] === 'v' && VOCAB.find((l) => l.id === route[1]);
-  // Whitelist: only approved accounts get past the landing page. No client ID (local dev) = open.
+  // Whitelist: approved accounts get everything. Guests (signed out, pending or denied) get the four kana and radical
+  // decks, with ads; every other page asks them to sign in. No client ID (local dev) = open.
   const member = account.approved || !account.enabled;
   useEffect(() => { if (deck) save('moji.last', deck.id); }, [deck]); // the dashboard's "Continue" deck
 
@@ -86,11 +87,12 @@ export default function App() {
   // the prerendered landing for them). Anyone else gets the landing straight away, the same as the prerender.
   if (account.enabled && !account.ready && (account.likelyMember || route.length)) {
     page = <main className="grid min-h-screen place-items-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-fg/20 border-t-fg" aria-label="Loading" /></main>;
-  } else if (!member) {
-    page = deck || vocab || play || range || admin || settings ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;
+  } else if (!member && !deck) {
+    page = vocab || play || range || admin || settings ? <Gate account={account} openAuth={setAuth} /> : <Landing known={known} account={account} openAuth={setAuth} />;
   } else {
     page = (
-      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin || (settings ? 'settings' : 'home')} account={account} known={known} lesson={lesson}>
+      <Shell here={deck ? deck.id : vocab ? vocab.id : play ? 'play' : range ? 'range' : admin || (settings ? 'settings' : 'home')} account={account} known={known} lesson={lesson}
+        guest={!member} openAuth={setAuth}>
         {admin === 'avatars' ? <Avatars account={account} />
           : admin ? <Admin account={account} />
           : settings ? <Settings theme={theme} setTheme={setTheme} account={account} />
@@ -188,7 +190,7 @@ function Gate({ account, openAuth }) {
   const primary = 'rounded-full bg-fg px-6 py-3 text-sm font-semibold text-on-fg transition hover:bg-fg/90';
   const secondary = 'rounded-full border border-fg/15 px-6 py-3 text-sm font-semibold transition hover:bg-fg/5';
   const [title, body, actions] = !user
-    ? ['Members only', 'Tomoling is invite-only. Sign in, or request access and the admin will let you in.',
+    ? ['Members only', 'The kana and radical decks are free. Vocabulary, the games and synced progress are for members: sign in, or request access and the admin will let you in.',
       <><button onClick={() => openAuth('signin')} className={primary}>Sign in</button><button onClick={() => openAuth('signup')} className={secondary}>Request access</button></>]
     : user.status === 'denied'
       ? ['Access not approved', `${user.email} wasn’t approved for Tomoling.`, <button onClick={account.signOut} className={secondary}>Sign out</button>]
@@ -200,7 +202,7 @@ function Gate({ account, openAuth }) {
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-2 text-muted">{body}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">{actions}</div>
-      <a href="#/" className="mt-6 text-sm text-muted hover:text-ink">Back to home</a>
+      <a href="#/d/hiragana" className="mt-6 text-sm text-muted hover:text-ink">Study the free decks</a>
     </main>
   );
 }

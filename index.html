@@ -23,10 +23,9 @@
     } catch (e) { /* storage blocked: default theme */ }
     // #root holds the landing page prerendered at build (seo/build.js). Deep links (#/d/hiragana…) and probable members
     // get the app's spinner instead: index.css hides it before it can paint, and React replaces it. "Probable member" is
-    // the same test as likelyMember in src/account.jsx: the moji.member hint, or any known cards (only members can study).
+    // the same test as likelyMember in src/account.jsx: the moji.member hint (guests study too, so known cards don't count).
     try {
-      if (/[^#/]/.test(location.hash) || localStorage.getItem('moji.member') !== null
-        || (JSON.parse(localStorage.getItem('moji.known')) || []).length > 0) document.documentElement.dataset.boot = 'app';
+      if (/[^#/]/.test(location.hash) || localStorage.getItem('moji.member') !== null) document.documentElement.dataset.boot = 'app';
     } catch (e) { /* storage blocked: treated as a visitor */ }
   </script>
   <meta property="og:type" content="website" />

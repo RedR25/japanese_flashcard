@@ -98,6 +98,29 @@ test('chat provider and keys: admins only, validated, the key never comes back',
   }
 });
 
+test('ad slots: public to read, admins only to set, validated', async () => {
+  const admin = await seed('admin@example.com', 'pending');
+  const member = await seed(`ads-${crypto.randomUUID()}@example.com`, 'approved');
+  const put = (c, body) => fetch(`${API}/api/admin/ads`, { method: 'PUT', headers: { ...c, ...json }, body: JSON.stringify(body) });
+  try {
+    const open = await fetch(`${API}/api/ads`);
+    assert.deepEqual([open.status, open.headers.get('cache-control'), await open.json()], [200, 'public, max-age=300', { wide: null, narrow: null }], 'no sign-in needed');
+    assert.equal((await put(member.cookie, { wide: '<script>x</script>' })).status, 403, 'members cannot set them');
+    for (const bad of [{}, { top: '<b>x</b>' }, { wide: '' }, { wide: '   ' }, { wide: 5 }, { wide: 'x'.repeat(10001) }, [['wide', 'x']]]) {
+      assert.equal((await put(admin.cookie, bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+    }
+    const code = "<script>atOptions = { 'key': 'abc', 'format': 'iframe', 'height': 90, 'width': 728 };</script>";
+    assert.deepEqual(await (await put(admin.cookie, { wide: code })).json(), { wide: code, narrow: null });
+    assert.deepEqual(await (await fetch(`${API}/api/ads`)).json(), { wide: code, narrow: null }, 'visitors get it');
+    assert.deepEqual(await (await put(admin.cookie, { wide: null })).json(), { wide: null, narrow: null }, 'null removes it');
+    await db.query("insert into app_settings (key, value) values ('openai_key', 'sk-test-never-public') on conflict (key) do update set value = excluded.value");
+    assert.ok(!(await (await fetch(`${API}/api/ads`)).text()).includes('sk-test'), 'the public read never carries other settings');
+  } finally {
+    await db.query("delete from app_settings where key like 'ad\\_%' or key = 'openai_key'");
+    await db.query('delete from users where id = any($1)', [[admin.id, member.id]]);
+  }
+});
+
 test('whitelist: pending is blocked, admin approves', async () => {
   const admin = await seed('admin@example.com', 'pending'); // ADMIN_EMAILS makes this approved regardless of the row
   const user = await seed('pending@example.com', 'pending');

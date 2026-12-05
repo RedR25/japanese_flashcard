@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, Crosshair, Images, Layers, LayoutDashboard, LayoutGrid, Rocket, Search as SearchIcon, Settings, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Crosshair, Images, Layers, LayoutDashboard, LayoutGrid, Lock, Rocket, Search as SearchIcon, Settings, ShieldCheck } from 'lucide-react';
+import Ad from './Ad';
 import { DECKS, LANGS, fontOf, gradient, langAttr } from './decks';
 import { norm } from './asteroids-logic.js';
 import { VOCAB, learnedIn, wordsIn } from './vocab';
@@ -36,9 +37,11 @@ export const Panel = ({ title, className = '', style, children }) => (
   </section>
 );
 
-// Frame for every signed-in page: sidebar (a scrolling strip on phones), top bar with lookup + account, then the page.
-export function Shell({ here, account, known, lesson, children }) {
+// Frame for every app page: sidebar (a scrolling strip on phones), top bar with lookup + account, then the page. Guests
+// (not members) see it on the free decks: members-only links carry a lock and lead to the sign-in gate, and an ad closes the page.
+export function Shell({ here, account, known, lesson, guest, openAuth, children }) {
   const { user } = account;
+  const locked = guest && <Lock size={13} aria-label="Members only" className="ml-auto shrink-0 text-muted/70" />;
   const link = (href, id, label, lead, tail) => (
     <a key={id} href={href} aria-current={here === id ? 'page' : undefined}
       className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${here === id ? 'bg-fg/[0.08] text-ink' : 'text-muted hover:bg-fg/[0.04] hover:text-ink'}`}>
@@ -55,34 +58,42 @@ export function Shell({ here, account, known, lesson, children }) {
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-paper/80 px-4 py-4 backdrop-blur-md sm:px-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-auto lg:w-full lg:max-w-6xl lg:self-start lg:px-8 lg:py-6">
           <a href="#/" aria-label="Tomoling dashboard" className="lg:hidden"><Logo /></a>
           <Search />
-          {user && <div className="ml-auto shrink-0"><UserMenu account={account} /></div>}
+          {user ? <div className="ml-auto shrink-0"><UserMenu account={account} /></div> : guest && (
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <button onClick={() => openAuth('signin')} className="hidden rounded-full px-4 py-2 text-sm font-medium text-ink/90 transition hover:bg-fg/5 sm:block">Sign in</button>
+              <button onClick={() => openAuth('signup')} className="rounded-full bg-fg px-4 py-2 text-sm font-semibold text-on-fg transition hover:bg-fg/90">Join</button>
+            </div>
+          )}
         </header>
 
         <aside className="border-y border-fg/[0.06] lg:sticky lg:top-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-screen lg:overflow-y-auto lg:border-y-0 lg:border-r lg:bg-fg/[0.015]">
           <a href="#/" className="hidden items-center gap-2.5 px-6 pt-6 text-lg font-semibold tracking-tight lg:flex"><Logo />Tomoling</a>
           <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] lg:flex-col lg:py-5">
-            {link('#/', 'home', 'Dashboard', <LayoutDashboard size={18} className="shrink-0" />)}
+            {link('#/', 'home', guest ? 'Home' : 'Dashboard', <LayoutDashboard size={18} className="shrink-0" />)}
             {group('Decks')}
             {DECKS.map((d) => link(`#/d/${d.id}`, d.id, d.title, <Emblem deck={d} className="h-6 w-6 rounded-md text-[11px]" />,
               <span className="ml-auto hidden pl-2 text-xs tabular-nums text-muted lg:block">{pct(count(d.cards, known), d.cards.length)}%</span>))}
             {group('Vocab')}
             {VOCAB.map((l) => link(`#/v/${l.id}`, l.id, l.title, <Emblem deck={l} className="h-6 w-6 rounded-md text-[11px]" />,
-              <span className="ml-auto hidden pl-2 text-xs tabular-nums text-muted lg:block">{pct(learnedIn(l, known), wordsIn(l))}%</span>))}
+              locked || <span className="ml-auto hidden pl-2 text-xs tabular-nums text-muted lg:block">{pct(learnedIn(l, known), wordsIn(l))}%</span>))}
             {group('Practice')}
-            {link('#/play', 'play', 'Asteroid Shooter', <Rocket size={18} className="shrink-0" />)}
-            {link('#/range', 'range', 'Word Range', <Crosshair size={18} className="shrink-0" />)}
+            {link('#/play', 'play', 'Asteroid Shooter', <Rocket size={18} className="shrink-0" />, locked)}
+            {link('#/range', 'range', 'Word Range', <Crosshair size={18} className="shrink-0" />, locked)}
             {user?.isAdmin && group('Admin')}
             {user?.isAdmin && link('#/admin', 'admin', 'Manage access', <ShieldCheck size={18} className="shrink-0" />,
               user.pendingCount > 0 && <span className="ml-auto rounded-full bg-seal px-1.5 text-[11px] font-semibold text-white">{user.pendingCount}</span>)}
             {user?.isAdmin && link('#/admin/avatars', 'avatars', 'Avatars', <Images size={18} className="shrink-0" />)}
             {group('You')}
-            {link('#/settings', 'settings', 'Settings', <Settings size={18} className="shrink-0" />)}
+            {link('#/settings', 'settings', 'Settings', <Settings size={18} className="shrink-0" />, locked)}
           </nav>
         </aside>
 
-        <main className="px-4 pb-24 pt-5 sm:px-6 lg:col-start-2 lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-6xl lg:px-8 lg:pt-0">{children}</main>
+        <main className="px-4 pb-24 pt-5 sm:px-6 lg:col-start-2 lg:row-start-2 lg:mx-auto lg:w-full lg:max-w-6xl lg:px-8 lg:pt-0">
+          {children}
+          {guest && <Ad className="mt-12" />}
+        </main>
       </div>
-      {user?.chat && <Chat lesson={lesson} />}
+      {!guest && user?.chat && <Chat lesson={lesson} />}
       <CompanionHost account={account} />
     </>
   );

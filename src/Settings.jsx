@@ -155,6 +155,48 @@ function ChatModel() {
   );
 }
 
+// Admins: the ad network's banner code per slot. Visitors who aren't members see it (src/Ad.jsx); empty removes the slot.
+const AD_FIELDS = [['wide', 'Wide banner, 728 × 90', 'Shown on tablets and computers.'], ['narrow', 'Phone banner, 320 × 50', 'Shown on phones.']];
+function Ads() {
+  const [saved, setSaved] = useState(null);
+  const [drafts, setDrafts] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  useEffect(() => { fetch('/api/ads', { cache: 'no-store' }).then((r) => r.json()).then((a) => { setSaved(a); setDrafts(a); }, () => setNote('Couldn’t load the ad slots.')); }, []);
+  const save = async (slot) => {
+    setBusy(true); setNote(null);
+    try {
+      const res = await fetch('/api/admin/ads', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [slot]: drafts[slot]?.trim() || null }) });
+      if (!res.ok) throw new Error();
+      const a = await res.json();
+      setSaved(a); setDrafts((d) => ({ ...d, [slot]: a[slot] })); setNote('Saved. Visitors see it within 5 minutes.');
+    } catch { setNote('Couldn’t save. If you just opened Settings, sign in to Cloudflare Access from the Chat model section first.'); }
+    setBusy(false);
+  };
+  return (
+    <section className="mt-5 grid gap-5 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
+      <div>
+        <h2 className="text-sm font-semibold">Ads</h2>
+        <p className="mt-0.5 text-xs text-muted">Admins only. Shown to visitors who aren’t members. Paste the code of an Adsterra Banner unit of the matching size. Leave a box empty to remove that ad.</p>
+      </div>
+      {note && <p role="status" className="rounded-xl bg-fg/[0.05] px-3 py-2 text-xs text-muted">{note}</p>}
+      {saved && AD_FIELDS.map(([slot, label, hint]) => (
+        <div key={slot} className="grid gap-2">
+          <label htmlFor={`ad-${slot}`} className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</label>
+          <textarea id={`ad-${slot}`} rows={4} spellCheck={false} value={drafts[slot] ?? ''} onChange={(e) => setDrafts((d) => ({ ...d, [slot]: e.target.value }))}
+            placeholder="<script>atOptions = { 'key' : '…', 'format' : 'iframe', … }</script><script src=…></script>"
+            className="resize-y rounded-2xl border border-fg/10 bg-fg/[0.04] px-4 py-3 font-mono text-xs outline-none transition placeholder:text-muted/60 focus:border-fg/25" />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted">{hint} {saved[slot] ? 'Live.' : 'Empty.'}</span>
+            <button onClick={() => save(slot)} disabled={busy || (drafts[slot] ?? '') === (saved[slot] ?? '')}
+              className="h-9 rounded-full bg-fg px-4 text-sm font-semibold text-on-fg transition hover:bg-fg/90 disabled:opacity-40">Save</button>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default function Settings({ theme, setTheme, account }) {
   const sw = SWATCH[theme.palette];
   return (
@@ -195,7 +237,7 @@ export default function Settings({ theme, setTheme, account }) {
         </div>
       </section>
       {account?.user?.companion && <Companion account={account} />}
-      {account?.user?.isAdmin && <ChatModel />}
+      {account?.user?.isAdmin && <><ChatModel /><Ads /></>}
     </div>
   );
 }
