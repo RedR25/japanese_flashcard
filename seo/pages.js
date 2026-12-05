@@ -10,6 +10,8 @@ import n5 from '../src/data/range/n5.js';
 import hsk1 from '../src/data/range/hsk1.js';
 
 export const SITE = 'https://tomoling.com';
+// The publisher every learn page names in its JSON-LD: index.html's Organization node (a test holds them equal).
+export const ORG = { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Tomoling', url: `${SITE}/`, logo: `${SITE}/logo.png` };
 
 const VOWELS = ['a', 'i', 'u', 'e', 'o'];
 // A kana deck lists its kana row by row (あいうえお, かきくけこ…), so a row ends where the vowel column stops rising.

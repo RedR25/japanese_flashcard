@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECKS } from '../src/decks.js';
 import { RADICALS } from '../src/data/radicals.js';
-import { ABOUT, INDEX, PAGES } from './pages.js';
+import { ABOUT, INDEX, ORG, PAGES } from './pages.js';
 import { EXTRA } from './extra.js';
 
 const page = (slug) => PAGES.find((p) => p.slug === slug);
 const rows = (p) => p.sections.flatMap((s) => s.table.rows);
 const LEARN = [...PAGES, ...EXTRA];
+const BY_PATH = new Map([INDEX, ...LEARN].map((p) => [p.path, p]));
+const homeGraph = () => JSON.parse(readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  .match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
 
 test('kana charts hold every card of their deck once, in 5-vowel rows', () => {
   for (const slug of ['hiragana', 'katakana']) {
@@ -57,6 +60,22 @@ test('every page has its own path, and every parent and related path is a page',
   }
 });
 
+test('no page is its own ancestor', () => {
+  for (const p of LEARN) {
+    let hops = 0;
+    // A chain longer than the page count must loop.
+    for (let q = p; q?.parent; q = BY_PATH.get(q.parent)) assert.ok(++hops <= LEARN.length, `${p.path}: parent cycle`);
+  }
+});
+
+test('a page is dated no earlier than the children it lists, and /learn/ no earlier than any extra page', () => {
+  for (const p of EXTRA) {
+    const parent = BY_PATH.get(p.parent);
+    if (parent) assert.ok(parent.updated >= p.updated, `${parent.path} (${parent.updated}) is older than its child ${p.path} (${p.updated})`);
+    assert.ok(INDEX.updated >= p.updated, `${INDEX.path} (${INDEX.updated}) is older than ${p.path} (${p.updated})`);
+  }
+});
+
 test('every page has a real hand-set updated date', () => {
   for (const p of [INDEX, ...LEARN]) {
     const t = Date.parse(`${p.updated}T00:00:00Z`);
@@ -99,10 +118,12 @@ test('ABOUT.facts states the real counts', () => {
   assert.ok(access.includes('kana mix') && access.includes('without an account'), access);
 });
 
+test('the learn pages name the same publisher as index.html', () => {
+  assert.deepEqual(ORG, homeGraph().find((n) => n['@type'] === 'Organization'));
+});
+
 test('index.html JSON-LD marks the app free and never says invite-only', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  const app = ld['@graph'].find((n) => n['@type'] === 'WebApplication');
+  const app = homeGraph().find((n) => n['@type'] === 'WebApplication');
   assert.equal(app.offers.price, '0');
   assert.doesNotMatch(JSON.stringify(app), /invite-only/i);
 });

@@ -11,7 +11,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
-import { ABOUT, INDEX, PAGES, SITE } from './pages.js';
+import { ABOUT, INDEX, ORG, PAGES, SITE } from './pages.js';
 import { EXTRA } from './extra.js';
 
 const ROOT = '<div id="root"></div>';
@@ -52,8 +52,6 @@ const prose = (text, lang) => {
 const credit = ({ name, url, license, changes }) => `Word list based on ${url ? `[${name}](${url})` : name}${license ? `, licensed [${license[0]}](${license[1]})` : ''}. Changes: ${changes}.`;
 const json = (data) => JSON.stringify(data).replace(/</g, '\\u003c'); // so no string can close its <script>
 
-// The same Organization node as index.html's, so every page names one publisher.
-const ORG = { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Tomoling', url: `${SITE}/`, logo: `${SITE}/logo.png` };
 const PUBLISHER = { '@id': ORG['@id'] };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Tomoling', url: `${SITE}/`, publisher: PUBLISHER };
 const OG_ALT = 'Tomoling: flashcards for hiragana, katakana, Chinese radicals, JLPT N5 and HSK 1';
@@ -67,8 +65,12 @@ const at = (path, from) => {
 };
 const childrenOf = (p) => EXTRA.filter((e) => e.parent === p.path);
 const relatedOf = (p) => (p.related ?? []).map((path) => at(path, p.path));
-// Tomoling › Learn › …parents › the page; a page with no parent sits under Learn.
-const trailOf = (p) => [...(p === INDEX ? [['Tomoling', '/']] : trailOf(p.parent ? at(p.parent, p.path) : INDEX)), [p.name, p.path]];
+// Tomoling › Learn › …parents › the page; a page with no parent sits under Learn. `below` is the chain walked so far,
+// so a page that is its own ancestor fails by name instead of overflowing the stack.
+const trailOf = (p, below = []) => {
+  if (below.includes(p)) throw new Error(`seo: parent cycle at ${p.path}`);
+  return [...(p === INDEX ? [['Tomoling', '/']] : trailOf(p.parent ? at(p.parent, p.path) : INDEX, [...below, p])), [p.name, p.path]];
+};
 const breadcrumbs = (p) => ({
   '@type': 'BreadcrumbList',
   itemListElement: trailOf(p).map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })),
@@ -198,8 +200,9 @@ const pageHtml = (p) => layout({
   ],
 });
 
-// Pages with extra.js children, in page order: /learn/ lists each one's children under its name.
+// Pages with extra.js children, in page order: /learn/ lists each one's children under its name (its own as More guides).
 const parents = () => ALL.filter((p) => childrenOf(p).length);
+const heading = (p) => (p === INDEX ? 'More guides' : p.name);
 
 const indexHtml = () => layout({
   ...INDEX,
@@ -210,7 +213,7 @@ const indexHtml = () => layout({
   }],
   body: [
     crumbs(INDEX), `<h1>${esc(INDEX.h1)}</h1>`, `<p class="lead">${esc(INDEX.intro)}</p>`, cards(),
-    ...parents().map((p) => `<h2>${prose(p.name, p.lang)}</h2>\n${links(childrenOf(p))}`),
+    ...parents().map((p) => `<h2>${prose(heading(p), p.lang)}</h2>\n${links(childrenOf(p))}`),
     updated(INDEX.updated), cta([['Open Tomoling', '/']], FINE.index),
   ],
 });
@@ -236,7 +239,8 @@ const mdLinks = (ps) => ps.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.desc
 const mdList = (h2, ps) => (ps.length ? [`## ${h2}`, '', ...mdLinks(ps), ''] : []);
 const pageMd = (p) => [
   `# ${p.h1}`, '',
-  `Web page: ${SITE}${p.path}`, '',
+  `Web page: ${SITE}${p.path}`,
+  `Updated: ${p.updated}`, '',
   ...p.intro.flatMap((t) => [md(t), '']),
   p.cta.map(([label, href]) => `[${label}](${SITE}${href})`).join(' · '), '',
   FINE[p.access], '', // a twin read on its own still says what "(members)" means
@@ -250,10 +254,11 @@ const pageMd = (p) => [
 
 const indexMd = () => [
   `# ${INDEX.h1}`, '',
-  `Web page: ${SITE}${INDEX.path}`, '',
+  `Web page: ${SITE}${INDEX.path}`,
+  `Updated: ${INDEX.updated}`, '',
   INDEX.intro, '',
   ...mdLinks(PAGES), '',
-  ...parents().flatMap((p) => mdList(p.name, childrenOf(p))),
+  ...parents().flatMap((p) => mdList(heading(p), childrenOf(p))),
   FINE.index, '',
 ].join('\n');
 

@@ -1,6 +1,10 @@
-// Learn pages beyond the five in pages.js, rendered by seo/build.js the same way. Each uses the PAGES model plus an
-// explicit `path` (nested under its topic, e.g. /learn/chinese-radicals/person/), the `parent` path it sits under
-// (INDEX's or another page's) and optional `related` paths; it may have no sections.
+// Learn pages beyond the five in pages.js, rendered by seo/build.js the same way. Each page needs:
+// - `path`: explicit and nested under its topic, e.g. /learn/chinese-radicals/person/;
+// - `parent`: the path it sits under (INDEX's or another page's);
+// - `updated`, `access`, `title`, `description`, `h1`, `name`, `lang`, `inLanguage`, `teaches`, `type`;
+// - `intro` (paragraphs), `cta` ([label, href] pairs), `faq` (3 or 4 [question, answer] pairs);
+// - `sections`: may be empty ([]) but must be there.
+// Optional: `related` paths, `source`, `toc`.
 // Topic modules import SITE, PAGES and helpers from pages.js and are spread in here. Only build.js and the tests import
 // this file, so pages.js never has to and there's no import cycle.
 export const EXTRA = [];
